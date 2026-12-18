@@ -42,10 +42,15 @@ jobs:
           key: mediapipe-0.16.3-${{ hashFiles('scripts/fetch-mediapipe.sh') }}
       - name: Fetch MediaPipe package and hand model
         run: scripts/fetch-mediapipe.sh
+      - name: Library cache key
+        id: libkey
+        # hashFiles() is evaluated again in the cache's post step, after the build has filled the workspace, and
+        # timed out there (120 s) on 2026-12-18. Git's index already has a hash of every tracked file, so this is instant.
+        run: echo "hash=$(git ls-files -s app/Assets app/Packages app/ProjectSettings | sha256sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: app/Library
-          key: Library-test-${{ hashFiles('app/Assets/**', 'app/Packages/**', 'app/ProjectSettings/**') }}
+          key: Library-test-${{ steps.libkey.outputs.hash }}
           restore-keys: |
             Library-test-
       - uses: game-ci/unity-test-runner@v4
@@ -83,10 +88,15 @@ jobs:
           key: mediapipe-0.16.3-${{ hashFiles('scripts/fetch-mediapipe.sh') }}
       - name: Fetch MediaPipe package and hand model
         run: scripts/fetch-mediapipe.sh
+      - name: Library cache key
+        id: libkey
+        # hashFiles() is evaluated again in the cache's post step, after the build has filled the workspace, and
+        # timed out there (120 s) on 2026-12-18. Git's index already has a hash of every tracked file, so this is instant.
+        run: echo "hash=$(git ls-files -s app/Assets app/Packages app/ProjectSettings | sha256sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: app/Library
-          key: Library-Android-${{ hashFiles('app/Assets/**', 'app/Packages/**', 'app/ProjectSettings/**') }}
+          key: Library-Android-${{ steps.libkey.outputs.hash }}
           restore-keys: |
             Library-Android-
       - name: Work out version
