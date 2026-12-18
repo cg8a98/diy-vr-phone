@@ -67,6 +67,7 @@ One Android app ("the headset app") that runs on the Galaxy S23 Ultra inside a p
 | 1 | Foundation | Unity app builds automatically, renders stereo with 6DoF ARCore tracking, and has a lens profile for the test headset | Install the APK, walk around the virtual cube, and check that grid lines look straight (rows 1–2 of the feature table) | 6–8 |
 | 2 | Hands | Gaze-and-pinch interaction and placing objects | Rows 3–4 of the feature table | 4–6 |
 | 3 | Room mesh (must nail) | Scan-and-Load, marker alignment, boundary, colliders, live depth warnings, passthrough peek. Last ticket: a very simple "re-skin my apartment" proof of concept (themed walls on the aligned scan, a few collectibles on free floor) | Rows 5–6 of the feature table, using the reference-room measurements; the proof of concept shows a game can use the real layout | 6–10 |
+| VH | VR Home | A whole VR environment inside our app, like a headset OS: a home space with a launcher, phone notifications on a floating panel (Do Not Disturb while in VR), and your normal phone apps as floating windows you gaze and pinch to use. Apps run on hidden virtual screens through Shizuku (a free helper app you switch on over wireless debugging, again after each phone restart). No root. Copy-protected apps (banking, Netflix) show black. Cinema and the 2D game screen later open as windows in this home | Notifications appear in the headset and none pop up out of view; open YouTube and a messaging app as two windows, scroll and type in them; leave and come back to the home without taking the headset off | 6–10 |
 | 4 | Cinema | Jellyfin browser and 2D/3D player | Row 7 of the feature table | 4–6 |
 | 5 | PC VR | PhoneVR plus ALVR baseline, then a fork with ARCore 6DoF poses. Plus "PC game mode" (camera view, hand tracking and plane detection off while streaming) and an optional USB cable link that charges the phone | Row 9 of the feature table | 6–10 |
 | 6 | 2D game screen | Phase A, then Phase B only if needed | Row 10 of the feature table | 2–8 |
@@ -78,7 +79,7 @@ One Android app ("the headset app") that runs on the Galaxy S23 Ultra inside a p
 | 10 | v3 controllers | DIY 6DoF controllers | TBD when v2 is done | TBD |
 | 11 | v3 haptic gloves | OpenGloves or SenseShift gloves, with finger tracking and haptics in our app and SteamVR | TBD when v2 is done | TBD |
 
-The order of milestones 4–6 can change. Carlos's baseline test (Playbook 2.2) can move PC VR earlier if streaming works well out of the box.
+The order of milestones 4–6 and VH can change. VH was added on 2026-12-18 at Carlos's request ("a whole environment where I can access other apps and notifications, like a VR OS"). A full system-wide VR mode like Samsung DeX is not possible without rooting the phone, so VR Home lives inside our app. Carlos's baseline test (Playbook 2.2) can move PC VR earlier if streaming works well out of the box.
 
 **Milestone 1 tickets**
 
@@ -121,6 +122,16 @@ Hand images never leave the phone. Hand tracking runs at the camera's 30 fps at 
 | 3.8 Re-skin my apartment | Very simple proof of concept: themed walls on the aligned scan and a few collectibles on free floor | You can walk the real room and pick up the collectibles | Fable | 3.5 |
 
 Tiers say Fable while the Fable promotion lasts (until 2026-11-16); afterwards Sonnet, with Opus for escalations.
+
+**VR Home draft tickets** (sketch only; the full list is planned when the milestone starts)
+
+| Ticket | Goal | Depends on |
+|---|---|---|
+| VH.1 Notifications in VR | Notification access permission; show new notifications on a floating panel; switch on Do Not Disturb while the app is open and restore it after. Notification text stays on the phone | M2 |
+| VH.2 Shizuku spike | Prove on the S23 Ultra that our app can create a virtual screen through Shizuku, launch another app on it, show it as a texture in the stereo view and send it taps. Go/no-go for VH.3–VH.5 | M2 |
+| VH.3 App windows | Launcher with the phone's installed apps; open up to 3 apps as floating windows; gaze + pinch to tap and scroll; move and resize windows | VH.2 |
+| VH.4 Typing | Keyboard input for app windows (Xbox controller or a virtual keyboard) | VH.3 |
+| VH.5 Home space | The home environment itself: window layout saved between starts, the notification panel and launcher placed around you | VH.1, VH.3 |
 
 Later milestones get their ticket lists when they start.
 
