@@ -18,6 +18,18 @@ namespace DiyVr.Experiments.PlaceObjects
     /// </summary>
     public sealed class PlaceObjectsController : MonoBehaviour
     {
+        /// <summary>
+        /// Whether pinching places cubes (home menu tile). Off at the start: holding a pinch opens the home menu, and that same
+        /// pinch would otherwise also drop a cube.
+        /// </summary>
+        public static bool IsOn { get; private set; }
+
+        /// <summary>Switches placing on or off. Cubes already placed stay.</summary>
+        public static void Toggle() { IsOn = !IsOn; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { IsOn = false; }
+
         private const string FiveButtonRootName = "FiveButtonTest Buttons";
         private const float FiveButtonCheckSeconds = 0.5f;
 
@@ -55,7 +67,7 @@ namespace DiyVr.Experiments.PlaceObjects
         private void LateUpdate()
         {
             if (_gaze == null) _gaze = FindFirstObjectByType<GazePointer>();
-            if (_gaze == null) { SetPreview(false); return; }
+            if (_gaze == null || !IsOn) { SetPreview(false); return; }
             if (!EnsureAr()) { SetPreview(false); return; }
 
             if (Time.unscaledTime >= _nextFiveButtonCheck)

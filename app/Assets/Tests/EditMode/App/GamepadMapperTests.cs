@@ -156,5 +156,21 @@ namespace DiyVr.Tests
             Step(None, false);
             Assert.That(Step(b, true), Is.EqualTo(new[] { GamepadAction.TogglePlanes }));
         }
+
+        [Test]
+        public void StartTogglesTheMenu_OnceEachPress_WithOrWithoutTheLensTool()
+        {
+            Assert.That(Step(new GamepadButtons { Start = true }, false), Is.EqualTo(new[] { GamepadAction.ToggleMenu }));
+            Assert.That(Step(new GamepadButtons { Start = true }, false), Is.Empty, "held: no repeat");
+            Step(None, false);
+            Assert.That(Step(new GamepadButtons { Start = true }, true), Is.EqualTo(new[] { GamepadAction.ToggleMenu }));
+        }
+
+        [Test]
+        public void StartDoesNotDisturbTheOtherShortcuts()
+        {
+            Assert.That(Step(new GamepadButtons { Start = true, A = true }, false),
+                Is.EquivalentTo(new[] { GamepadAction.ToggleMenu, GamepadAction.PlaceCube }));
+        }
     }
 }
