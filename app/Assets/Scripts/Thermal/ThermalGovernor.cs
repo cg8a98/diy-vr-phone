@@ -1,0 +1,195 @@
+using System;
+using DiyVr.Diagnostics;
+using DiyVr.Hands;
+using DiyVr.Stereo;
+using UnityEngine;
+
+namespace DiyVr.Thermal
+{
+    /// <summary>What other features may ask the governor (read only, no garbage).</summary>
+    public sealed class ThermalCapabilities
+    {
+        /// <summary>True from step 2 on: heavy optional work (new scans, big effects) should wait.</summary>
+        public bool ShouldReduceLoad { get { return ThermalGovernor.IsOn && ThermalGovernor.Level >= 2; } }
+        /// <summary>True from step 1 on: nice-to-have extras may be skipped.</summary>
+        public bool ShouldAvoidExtras { get { return ThermalGovernor.IsOn && ThermalGovernor.Level >= 1; } }
+        /// <summary>True at the last step: the phone is struggling; do the bare minimum.</summary>
+        public bool ShouldRunMinimal { get { return ThermalGovernor.IsOn && ThermalGovernor.Level >= ThermalGovernorLogic.MaxLevel; } }
+        public int Level { get { return ThermalGovernor.Level; } }
+        /// <summary>Hand results per second the app currently allows.</summary>
+        public int HandRate { get { return ThermalLevels.HandRate(ThermalGovernor.IsOn ? ThermalGovernor.Level : 0); } }
+        /// <summary>Eye picture scale the app currently uses.</summary>
+        public float ResolutionScale { get { return ThermalLevels.ResolutionScale(ThermalGovernor.IsOn ? ThermalGovernor.Level : 0); } }
+    }
+
+    /// <summary>
+    /// Heat governor (ticket 7.1). Lowers the app's own workload in small steps before Android throttles the
+    /// phone, and raises it again once the phone has cooled. Installs itself (see ThermalGovernorBootstrap).
+    /// Without any heat sensor it stays at step 0 and says so in <see cref="Status"/>.
+    /// </summary>
+    public static class ThermalGovernor
+    {
+        private const string PrefKey = "thermal.governor.on";
+
+        private static readonly ThermalGovernorLogic Logic = new ThermalGovernorLogic();
+        private static readonly ThermalCapabilities CapabilitiesInstance = new ThermalCapabilities();
+        private static bool _on = true;
+        private static bool _prefLoaded;
+        private static string _status = "Heat: starting";
+        private static string _headroomText = "headroom n/a";
+        private static string _overlayLine = "Heat: starting";
+        private static float _lastHeadroom = float.NaN;
+        private static int _lastStatus = -1;
+        private static float _lastBattery = float.NaN;
+        private static int _lastLevel;
+        private static double _simUntil = double.NegativeInfinity;
+        private static ThermalInput _simInput = ThermalInput.None;
+
+        /// <summary>Raised on the main thread whenever <see cref="Level"/> changes or the governor is switched.</summary>
+        public static event Action Changed;
+
+        /// <summary>0 = full quality ... 4 = lowest load. Always 0 while the governor is off.</summary>
+        public static int Level { get { return IsOn ? Logic.Level : 0; } }
+
+        /// <summary>Short text such as "Heat: step 2, hands 15/s, picture 85%".</summary>
+        public static string Status { get { return _status; } }
+
+        /// <summary>"headroom 0.88" or "headroom n/a" (the forecast; 1.0 is Android's Severe threshold).</summary>
+        public static string HeadroomText { get { return _headroomText; } }
+
+        /// <summary>Status plus headroom on one line, for the debug overlay.</summary>
+        public static string OverlayLine { get { return _overlayLine; } }
+
+        public static bool IsOn
+        {
+            get
+            {
+                if (!_prefLoaded) LoadPref();
+                return _on;
+            }
+        }
+
+        public static ThermalCapabilities Capabilities { get { return CapabilitiesInstance; } }
+
+        /// <summary>True while a "simulate heat" test is running.</summary>
+        public static bool IsSimulating { get { return Time.unscaledTimeAsDouble < _simUntil; } }
+
+        public static float LastHeadroom { get { return _lastHeadroom; } }
+        public static int LastStatus { get { return _lastStatus; } }
+        public static float LastBatteryC { get { return _lastBattery; } }
+
+        /// <summary>Switches the governor on or off. Off puts every lever back to full quality.</summary>
+        public static void Toggle()
+        {
+            SetOn(!IsOn);
+        }
+
+        public static void SetOn(bool on)
+        {
+            if (IsOn == on) return;
+            _on = on;
+            try { PlayerPrefs.SetInt(PrefKey, on ? 1 : 0); } catch (Exception) { }
+            if (!on) Logic.Reset();
+            RebuildText();
+            Raise();
+        }
+
+        /// <summary>
+        /// Test aid: pretends the phone is hot for <paramref name="seconds"/> of real time (default 90 s covers
+        /// all four steps). Status is the Android status code to fake (3 = Severe), headroom the forecast.
+        /// Call <see cref="StopSimulation"/> to cool down again. Not reachable from any menu.
+        /// </summary>
+        public static void SimulateHeat(int status = 2, float headroom = 0.95f, float seconds = 90f)
+        {
+            _simInput = new ThermalInput(status, headroom, float.NaN);
+            _simUntil = Time.unscaledTimeAsDouble + seconds;
+        }
+
+        public static void StopSimulation()
+        {
+            _simUntil = double.NegativeInfinity;
+        }
+
+        /// <summary>
+        /// Feeds one reading. The runner calls this every couple of seconds; tests call it directly.
+        /// Returns the new level.
+        /// </summary>
+        public static int Step(double now, ThermalInput input)
+        {
+            _lastStatus = input.Status;
+            if (!float.IsNaN(input.Headroom)) _lastHeadroom = input.Headroom;
+            if (!float.IsNaN(input.BatteryC)) _lastBattery = input.BatteryC;
+
+            if (!IsOn)
+            {
+                RebuildText();
+                return 0;
+            }
+            Logic.Update(now, input);
+            RebuildText();
+            if (Logic.Level != _lastLevel)
+            {
+                _lastLevel = Logic.Level;
+                Raise();
+            }
+            return Logic.Level;
+        }
+
+        /// <summary>Sensor values the runner should feed, replaced by the simulated ones during a test.</summary>
+        public static bool TryGetSimulatedInput(double now, out ThermalInput input)
+        {
+            input = _simInput;
+            return now < _simUntil;
+        }
+
+        /// <summary>Back to the starting state (tests).</summary>
+        public static void ResetForTests()
+        {
+            Logic.Reset();
+            _on = true;
+            _prefLoaded = true;
+            _lastLevel = 0;
+            _lastHeadroom = float.NaN;
+            _lastBattery = float.NaN;
+            _lastStatus = -1;
+            _simUntil = double.NegativeInfinity;
+            Changed = null;
+            RebuildText();
+        }
+
+        private static void LoadPref()
+        {
+            _prefLoaded = true;
+            try { _on = PlayerPrefs.GetInt(PrefKey, 1) != 0; } catch (Exception) { _on = true; }
+        }
+
+        private static void Raise()
+        {
+            var handler = Changed;
+            if (handler != null) handler();
+        }
+
+        // Rebuilt only when readings arrive (every ~2 s), never per frame.
+        private static void RebuildText()
+        {
+            if (!IsOn)
+            {
+                _status = "Heat: off";
+            }
+            else if (!Logic.HasAnySensor && _lastStatus < 0)
+            {
+                _status = "Heat: no sensor, staying at step 0";
+            }
+            else
+            {
+                _status = ThermalLevels.Describe(Logic.Level);
+            }
+            _headroomText = float.IsNaN(_lastHeadroom)
+                ? "headroom n/a"
+                : "headroom " + _lastHeadroom.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            _overlayLine = float.IsNaN(_lastHeadroom)
+                ? _status
+                : _status + ", hr " + _lastHeadroom.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+}

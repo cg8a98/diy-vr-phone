@@ -1,0 +1,19 @@
+{
+    "name": "DiyVr.Thermal",
+    "rootNamespace": "DiyVr.Thermal",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Debug",
+        "DiyVr.Hands",
+        "DiyVr.Hands.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

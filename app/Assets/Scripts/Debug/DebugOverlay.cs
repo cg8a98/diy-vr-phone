@@ -136,6 +136,8 @@ namespace DiyVr.Diagnostics
             _sb.Append("Planes ").Append(PlaneDebugView.PlaneCount)
                .Append(PlaneDebugView.Visible ? " (shown)" : " (hidden)").Append('\n');
             _sb.Append("Thermal ").Append(_thermalLabel).Append('\n');
+            string heat = OverlayExtraLines.Line();
+            if (heat.Length > 0) _sb.Append(heat).Append('\n');
             _sb.Append("Build ").Append(Application.version);
             return _sb.ToString();
         }
