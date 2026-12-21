@@ -159,7 +159,7 @@ namespace DiyVr.Notifications
                 {
                     done = _backend.SetFilter(DndFilter.All);
                 }
-                else if (_backend.GetFilter() == record.Applied)
+                else if (IsOursOrPrevious(_backend.GetFilter(), record))
                 {
                     int target = record.Previous == DndFilter.Unknown ? DndFilter.All : record.Previous;
                     done = _backend.SetFilter(target);
@@ -182,6 +182,13 @@ namespace DiyVr.Notifications
             {
                 State = DndState.Failed;
             }
+        }
+
+        // A read that still shows the old value (Android applies changes late) looks like "previous"; setting it again is
+        // harmless, while skipping would leave our Do Not Disturb stuck on. Anything else is the owner's own choice.
+        private static bool IsOursOrPrevious(int current, DndRecord record)
+        {
+            return current == record.Applied || current == record.Previous || current == DndFilter.Unknown;
         }
 
         /// <summary>At app start, before anything else: undo a Do Not Disturb that a crash left switched on.</summary>
