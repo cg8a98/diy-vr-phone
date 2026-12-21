@@ -40,3 +40,6 @@ jobs:
             app/Assets/Plugins/Android/libs/arm64-v8a/libalvr_client_core.so
             build/alvr_client_core.h
           if-no-files-found: warn
+      - name: Show the C structs the app must match
+        if: always() && hashFiles('build/alvr_client_core.h') != ''
+        run: grep -nE -A16 "typedef struct AlvrClientCapabilities|typedef struct AlvrEvent|typedef enum AlvrEvent_Tag|typedef struct AlvrDeviceMotion|typedef struct AlvrViewParams|typedef struct AlvrPose|typedef struct AlvrFov" build/alvr_client_core.h || true
