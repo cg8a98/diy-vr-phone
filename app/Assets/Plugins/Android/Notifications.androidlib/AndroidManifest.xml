@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app manifest (ticket VH.1). Adds our own notification listener, so phone notifications can be shown
+     inside the headset, and the permission that lists the app on Android's Do Not Disturb access page. Neither is a
+     normal runtime permission: the owner switches both on by hand in Settings (RequestAccess opens the pages). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <application>
+        <service
+            android:name="com.diyvr.notifications.VrNotificationListener"
+            android:label="DIY VR notifications"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

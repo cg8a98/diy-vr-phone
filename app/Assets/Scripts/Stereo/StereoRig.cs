@@ -26,6 +26,9 @@ namespace DiyVr.Stereo
         private Mesh _leftMesh, _rightMesh;
         private int _builtW, _builtH;
         private LensProfile _runtimeDefault;
+        private float _resolutionScale = 1f;
+
+        public const float MinResolutionScale = 0.5f;
 
         public Camera LeftEye { get { return _left; } }
         public Camera RightEye { get { return _right; } }
@@ -42,6 +45,56 @@ namespace DiyVr.Stereo
 
         /// <summary>The profile currently in use (the assigned one, or the built-in default).</summary>
         public LensProfile ActiveProfile { get { return Active; } }
+
+        /// <summary>
+        /// Extra eye-picture scale on top of the lens profile's render scale (thermal governor hook), 0.5 to 1.
+        /// Setting it swaps only the two eye textures: the cameras, the distortion meshes and the lens profile stay.
+        /// </summary>
+        public float ResolutionScale
+        {
+            get { return _resolutionScale; }
+            set { SetResolutionScale(value); }
+        }
+
+        /// <summary>Eye texture size (pixels) that is built right now; 0 x 0 before the first build.</summary>
+        public Vector2Int EyeTextureSize
+        {
+            get { return _leftRt != null ? new Vector2Int(_leftRt.width, _leftRt.height) : Vector2Int.zero; }
+        }
+
+        /// <summary>The two eye render textures, or null before the first build.</summary>
+        public RenderTexture LeftTexture { get { return _leftRt; } }
+        public RenderTexture RightTexture { get { return _rightRt; } }
+
+        public void SetResolutionScale(float scale)
+        {
+            if (float.IsNaN(scale)) return;
+            scale = Mathf.Clamp(scale, MinResolutionScale, 1f);
+            if (Mathf.Approximately(scale, _resolutionScale)) return;
+            _resolutionScale = scale;
+            if (_leftRt == null || _rightRt == null || _left == null || _right == null) return;
+
+            // Swap the textures in place: new ones first, then the old ones are released.
+            ComputeEyeSize(Active, out int w, out int h);
+            var oldL = _leftRt;
+            var oldR = _rightRt;
+            _leftRt = NewRt(w, h, "LeftEyeRT");
+            _rightRt = NewRt(w, h, "RightEyeRT");
+            _left.targetTexture = _leftRt;
+            _right.targetTexture = _rightRt;
+            if (_leftMat != null) _leftMat.mainTexture = _leftRt;
+            if (_rightMat != null) _rightMat.mainTexture = _rightRt;
+            DestroyObj(oldL);
+            DestroyObj(oldR);
+        }
+
+        private void ComputeEyeSize(LensProfile lens, out int eyeW, out int eyeH)
+        {
+            float longSide = Mathf.Max(_builtW, _builtH), shortSide = Mathf.Max(1, Mathf.Min(_builtW, _builtH));
+            float s = lens.renderScale * _resolutionScale;
+            eyeW = Mathf.Max(16, Mathf.RoundToInt(longSide * 0.5f * s));
+            eyeH = Mathf.Max(16, Mathf.RoundToInt(shortSide * s));
+        }
 
         /// <summary>Switches to another profile object and rebuilds the distortion immediately (used by the lens tool).</summary>
         public void ApplyProfile(LensProfile newProfile)
@@ -91,8 +144,7 @@ namespace DiyVr.Stereo
             _builtH = Screen.height;
             float longSide = Mathf.Max(_builtW, _builtH), shortSide = Mathf.Max(1, Mathf.Min(_builtW, _builtH));
             float aspect = longSide / shortSide;
-            int eyeW = Mathf.Max(16, Mathf.RoundToInt(longSide * 0.5f * lens.renderScale));
-            int eyeH = Mathf.Max(16, Mathf.RoundToInt(shortSide * lens.renderScale));
+            ComputeEyeSize(lens, out int eyeW, out int eyeH);
 
             var shader = unlitShader != null ? unlitShader : Shader.Find("DiyVr/StereoUnlit");
             var gl = StereoGeometry.ComputeEye(p, EyeSide.Left);
