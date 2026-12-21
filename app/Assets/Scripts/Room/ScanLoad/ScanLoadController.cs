@@ -36,6 +36,15 @@ namespace DiyVr.Room
         private float _statusUntil;
         private float _startTime;
 
+        /// <summary>
+        /// False = this controller ignores the START button (the home menu owns START now and calls <see cref="BeginPick"/> and
+        /// <see cref="ToggleVisible"/> from its tiles).
+        /// </summary>
+        public static bool StartButtonEnabled = true;
+
+        /// <summary>True while the loaded scan is shown (false when hidden or none loaded).</summary>
+        public bool IsVisible { get { return _scan != null && _scan.Root != null && _visible; } }
+
         /// <summary>The scan now in the scene, or null.</summary>
         public LoadedScan Scan { get { return _scan; } }
         public string Status { get { return _status; } }
@@ -55,7 +64,7 @@ namespace DiyVr.Room
         private void Update()
         {
             Gamepad pad = Gamepad.current;
-            ScanButtonEvent ev = _button.Update(pad != null && pad.startButton.isPressed, Time.unscaledDeltaTime);
+            ScanButtonEvent ev = _button.Update(StartButtonEnabled && pad != null && pad.startButton.isPressed, Time.unscaledDeltaTime);
             if (ev == ScanButtonEvent.ShortPress) BeginPick();
             else if (ev == ScanButtonEvent.LongPress) ToggleVisible();
 
@@ -63,7 +72,8 @@ namespace DiyVr.Room
             UpdateLabel();
         }
 
-        private void BeginPick()
+        /// <summary>Opens Android's file picker to choose a scan (the old START short press).</summary>
+        public void BeginPick()
         {
             if (_picking) return;
             if (_loading)
@@ -117,16 +127,17 @@ namespace DiyVr.Room
             }
         }
 
-        private void ToggleVisible()
+        /// <summary>Hides or shows the loaded scan (the old START long press).</summary>
+        public void ToggleVisible()
         {
             if (_scan == null || _scan.Root == null)
             {
-                SetStatus("Scan: none loaded (press START briefly to choose one)");
+                SetStatus("Scan: none loaded (open the home menu with START to choose one)");
                 return;
             }
             _visible = !_visible;
             _scan.Root.SetActive(_visible);
-            SetStatus(_visible ? ScanLoadLogic.StatusText(_scan.Name, _scan.Triangles, _scan.TexturePx) : "Scan: hidden (hold START to show)");
+            SetStatus(_visible ? ScanLoadLogic.StatusText(_scan.Name, _scan.Triangles, _scan.TexturePx) : "Scan: hidden (show it again from the home menu)");
         }
 
         private async void Load(string path)
