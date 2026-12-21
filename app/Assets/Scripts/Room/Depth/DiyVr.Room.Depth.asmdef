@@ -1,0 +1,24 @@
+{
+    "name": "DiyVr.Room.Depth",
+    "rootNamespace": "DiyVr.Room",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Tracking",
+        "DiyVr.Passthrough",
+        "DiyVr.Hands",
+        "DiyVr.Hands.Core",
+        "DiyVr.Room.Boundary",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.Collections"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

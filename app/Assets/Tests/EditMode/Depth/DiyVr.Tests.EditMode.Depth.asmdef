@@ -1,0 +1,26 @@
+{
+    "name": "DiyVr.Tests.EditMode.Depth",
+    "rootNamespace": "DiyVr.Tests",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Passthrough",
+        "DiyVr.Room.Depth",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
