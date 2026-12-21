@@ -85,9 +85,9 @@ namespace DiyVr.Tests.Home
         public void ClosedMenu_ListensForThePinch_BeforeItWasEverOpened()
         {
             var m = NewMenu();
-            Assert.IsNull(UiInput.Instance);
+            Assert.IsTrue(UiInput.Instance == null); // Unity's ==: an earlier test's destroyed object counts as none
             m.RunUpdate();
-            Assert.IsNotNull(UiInput.Instance, "without it a held pinch cannot open the menu until START was used once");
+            Assert.IsTrue(UiInput.Instance != null, "without it a held pinch cannot open the menu until START was used once");
             Assert.IsFalse(m.IsOpen);
         }
 
