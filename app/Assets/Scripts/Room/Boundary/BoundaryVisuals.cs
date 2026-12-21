@@ -24,7 +24,7 @@ namespace DiyVr.Room
         private readonly MeshRenderer _renderer;
         private readonly Color32[] _colors;
 
-        public GameObject Object { get { return _object; } }
+        public GameObject WallObject { get { return _object; } }
         public int VertexCount { get { return _wall.Vertices.Length; } }
         /// <summary>True while any part of the wall is drawn.</summary>
         public bool AnyVisible { get; private set; }

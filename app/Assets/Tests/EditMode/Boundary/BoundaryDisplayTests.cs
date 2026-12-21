@@ -80,8 +80,8 @@ namespace DiyVr.Tests
             {
                 v = BoundaryVisuals.Create(area, parent.transform);
                 Assert.IsNotNull(v);
-                Assert.AreEqual(0, v.Object.layer, "default layer so both eye cameras draw it");
-                var renderer = v.Object.GetComponent<MeshRenderer>();
+                Assert.AreEqual(0, v.WallObject.layer, "default layer so both eye cameras draw it");
+                var renderer = v.WallObject.GetComponent<MeshRenderer>();
                 Assert.IsNotNull(renderer);
                 Assert.AreEqual(BoundaryVisuals.ShaderName, renderer.sharedMaterial.shader.name);
                 Assert.IsFalse(renderer.enabled, "nothing drawn until something is near");
