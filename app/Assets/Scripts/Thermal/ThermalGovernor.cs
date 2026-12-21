@@ -136,7 +136,7 @@ namespace DiyVr.Thermal
         }
 
         /// <summary>Sensor values the runner should feed, replaced by the simulated ones during a test.</summary>
-        internal static bool TryGetSimulatedInput(double now, out ThermalInput input)
+        public static bool TryGetSimulatedInput(double now, out ThermalInput input)
         {
             input = _simInput;
             return now < _simUntil;
