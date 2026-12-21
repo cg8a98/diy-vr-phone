@@ -28,6 +28,9 @@ if [ "$got" != "$ALVR_COMMIT" ]; then
   exit 1
 fi
 
+# alvr_session reads the OpenVR headers from a git submodule (pinned by the ALVR commit).
+git -C "$WORK/alvr" submodule update --init --depth 1 openvr
+
 rustup target add aarch64-linux-android
 # cargo-ndk 4.x panics on the flags ALVR v20.14.1 passes (seen in CI), so use the 3.5 line from the same time as ALVR 20.14.
 if ! command -v cargo-ndk >/dev/null; then cargo install --locked cargo-ndk --version 3.5.4; fi
