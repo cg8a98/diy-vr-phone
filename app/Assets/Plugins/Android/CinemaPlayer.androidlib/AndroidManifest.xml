@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app manifest (ticket 4.1 cinema player).
+     - the small see-through screen that opens Android's file picker for a video file;
+     - usesCleartextTraffic: a home media server normally speaks plain http on the local network. Android's network
+       security config cannot say "private addresses only" (it matches host names, not address ranges), so the
+       platform switch is on and CinemaPlayer.java refuses plain http to anything that is not a private, loopback or
+       link-local address (see GuardedDataSource). https is never restricted. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="true">
+        <activity
+            android:name="com.diyvr.cinema.CinemaFilePickerActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
+    </application>
+</manifest>
