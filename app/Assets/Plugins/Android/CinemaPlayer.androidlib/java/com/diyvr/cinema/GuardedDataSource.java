@@ -2,8 +2,6 @@ package com.diyvr.cinema;
 
 import android.net.Uri;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DataSource;
@@ -30,12 +28,12 @@ final class GuardedDataSource implements DataSource {
     }
 
     @Override
-    public void addTransferListener(@NonNull TransferListener listener) {
+    public void addTransferListener(TransferListener listener) {
         inner.addTransferListener(listener);
     }
 
     @Override
-    public long open(@NonNull DataSpec dataSpec) throws IOException {
+    public long open(DataSpec dataSpec) throws IOException {
         Uri uri = dataSpec.uri;
         if ("http".equalsIgnoreCase(uri.getScheme())) {
             String host = uri.getHost();
@@ -47,17 +45,15 @@ final class GuardedDataSource implements DataSource {
     }
 
     @Override
-    public int read(@NonNull byte[] buffer, int offset, int length) throws IOException {
+    public int read(byte[] buffer, int offset, int length) throws IOException {
         return inner.read(buffer, offset, length);
     }
 
-    @Nullable
     @Override
     public Uri getUri() {
         return inner.getUri();
     }
 
-    @NonNull
     @Override
     public Map<String, List<String>> getResponseHeaders() {
         return inner.getResponseHeaders();
@@ -69,7 +65,7 @@ final class GuardedDataSource implements DataSource {
     }
 
     /** True when every address the host name resolves to is private, loopback or link-local. Mirrors LanUrlPolicy.cs. */
-    static boolean isPrivateHost(@Nullable String host) {
+    static boolean isPrivateHost(String host) {
         if (host == null || host.isEmpty()) {
             return false;
         }
