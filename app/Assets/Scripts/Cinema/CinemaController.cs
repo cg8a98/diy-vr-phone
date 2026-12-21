@@ -40,6 +40,11 @@ namespace DiyVr.Movies
         private bool _modalByUs;
         private bool _refinedFor;
         private Transform _head;
+        private TextMesh _label;
+        private string _labelShown = string.Empty;
+        private float _labelUntil;
+        private const float LabelSeconds = 6f;
+        private const float ErrorLabelSeconds = 12f;
 
         private void Awake() { Initialize(); }
 
@@ -212,6 +217,50 @@ namespace DiyVr.Movies
             CheckFallback();
             if (Settings.DarkRoom && DarkRoomState.WantsDark(Player.State)) _dark.Refresh();
             ApplyToScreen();
+            UpdateLabel();
+        }
+
+        // A short head-locked status line (like the scan loader's) so the owner can see "opening", errors and "fallback player".
+        private void UpdateLabel()
+        {
+            string status = Status;
+            if (status != _labelShown)
+            {
+                _labelShown = status;
+                bool error = Player != null && Player.State == CinemaState.Error;
+                _labelUntil = Time.unscaledTime + (error ? ErrorLabelSeconds : LabelSeconds);
+            }
+            bool show = !string.IsNullOrEmpty(_labelShown) && Time.unscaledTime < _labelUntil && _labelShown != "Cinema: ready";
+            if (!show) { if (_label != null) _label.gameObject.SetActive(false); return; }
+            if (_label == null)
+            {
+                Transform head = FindHead();
+                if (head == null) return;
+                _label = BuildLabel(head);
+            }
+            _label.gameObject.SetActive(true);
+            _label.text = _labelShown;
+        }
+
+        /// <summary>Builds the status line as a child of <paramref name="head"/> (public so a test can run it).</summary>
+        public static TextMesh BuildLabel(Transform head)
+        {
+            var go = new GameObject("CinemaStatusLabel");
+            go.transform.SetParent(head, false);
+            go.transform.localPosition = new Vector3(0f, -0.3f, 1.2f);
+            var text = go.AddComponent<TextMesh>();
+            var renderer = go.GetComponent<MeshRenderer>(); // TextMesh adds its own renderer
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = font;
+            text.fontSize = 64;
+            text.characterSize = 0.004f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.color = Color.white;
+            renderer.sharedMaterial = font.material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return text;
         }
 
         private void ApplyToScreen()
@@ -348,6 +397,11 @@ namespace DiyVr.Movies
             _dark.Exit();
             if (Player != null) { Player.Dispose(); Player = null; }
             if (_modalByUs) { ControllerModal.IsOpen = false; _modalByUs = false; }
+            if (_label != null)
+            {
+                if (Application.isPlaying) Destroy(_label.gameObject); else DestroyImmediate(_label.gameObject);
+                _label = null;
+            }
             if (Screen != null)
             {
                 if (Application.isPlaying) Destroy(Screen.gameObject); else DestroyImmediate(Screen.gameObject);

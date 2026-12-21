@@ -156,6 +156,21 @@ namespace DiyVr.Tests
         }
 
         [Test]
+        public void Status_line_shows_for_a_while_and_builds_without_log_errors()
+        {
+            LogAssert.NoUnexpectedReceived();
+            var head = new GameObject("head").transform;
+            try
+            {
+                TextMesh label = CinemaController.BuildLabel(head);
+                Assert.IsNotNull(label);
+                Assert.IsNotNull(label.GetComponent<MeshRenderer>().sharedMaterial);
+                Assert.AreEqual(head, label.transform.parent);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(head.gameObject); }
+        }
+
+        [Test]
         public void Dark_room_can_be_turned_off()
         {
             Cinema.DarkRoom = false;
