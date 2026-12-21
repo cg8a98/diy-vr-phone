@@ -29,8 +29,9 @@ if [ "$got" != "$ALVR_COMMIT" ]; then
 fi
 
 rustup target add aarch64-linux-android
-command -v cargo-ndk >/dev/null || cargo install --locked cargo-ndk
-command -v cbindgen >/dev/null || cargo install --locked cbindgen
+# cargo-ndk 4.x panics on the flags ALVR v20.14.1 passes (seen in CI), so use the 3.5 line from the same time as ALVR 20.14.
+if ! command -v cargo-ndk >/dev/null; then cargo install --locked cargo-ndk --version 3.5.4; fi
+if ! command -v cbindgen >/dev/null; then cargo install --locked cbindgen --version 0.28.0; fi
 
 (cd "$WORK/alvr" && cargo xtask package-client-lib)
 
