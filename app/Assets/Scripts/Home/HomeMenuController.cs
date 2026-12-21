@@ -139,11 +139,11 @@ namespace DiyVr.Home
             }
 
             // Closed: a pinch held for about a second while looking at nothing interactive opens it.
-            var input = UiInput.Instance;
-            if (input == null) return;
+            // Made here, not only by the first panel: otherwise the pinch would not work until START had opened the menu once.
+            var input = UiInput.EnsureExists();
             if (_gaze == null) Head();
             bool onInteractive = _gaze != null && _gaze.CurrentTarget != null;
-            if (_hold.Update(input.PinchHeld, onInteractive, Time.unscaledDeltaTime)) Open();
+            if (_hold.Update(input.PinchHeld, onInteractive || ControllerModal.IsOpen, Time.unscaledDeltaTime)) Open();
         }
 
         private void RebuildRows()

@@ -6,6 +6,7 @@
         "DiyVr.Home.Registry",
         "DiyVr.Ui",
         "DiyVr.Interaction",
+        "DiyVr.Experiments.PlaceObjects",
         "DiyVr.Room.ScanLoad",
         "glTFast",
         "DiyVr.Runtime",

@@ -115,7 +115,11 @@ namespace DiyVr.Home
                 () => { var f = FiveF.Get(); return f != null ? OnOff(f.IsOn) : NotAvailable; },
                 () => { var f = FiveF.Get(); if (f != null) f.Toggle(); },
                 true);
-            HomeMenu.Register("tools.clearcubes", "Clear placed cubes", HomeMenu.GroupTools, 30,
+            HomeMenu.Register("tools.placecubes", "Pinch places cubes", HomeMenu.GroupTools, 30,
+                () => CubesF.Get() != null ? OnOff(PlaceObjectsController.IsOn) : NotAvailable,
+                () => { if (CubesF.Get() != null) PlaceObjectsController.Toggle(); },
+                true);
+            HomeMenu.Register("tools.clearcubes", "Clear placed cubes", HomeMenu.GroupTools, 40,
                 () => { var c = CubesF.Get(); return c != null ? CubeText(c.PlacedCount) : NotAvailable; },
                 () => { var c = CubesF.Get(); if (c != null) c.ClearAll(); });
         }

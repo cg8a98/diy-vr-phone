@@ -1,3 +1,4 @@
+using DiyVr.Experiments.PlaceObjects;
 using DiyVr.Home;
 using DiyVr.Interaction;
 using DiyVr.Room;
@@ -78,6 +79,26 @@ namespace DiyVr.Tests.Home
             HomeMenu.RequestToggle();
             m.RunUpdate();
             Assert.IsFalse(m.IsOpen);
+        }
+
+        [Test]
+        public void ClosedMenu_ListensForThePinch_BeforeItWasEverOpened()
+        {
+            var m = NewMenu();
+            Assert.IsNull(UiInput.Instance);
+            m.RunUpdate();
+            Assert.IsNotNull(UiInput.Instance, "without it a held pinch cannot open the menu until START was used once");
+            Assert.IsFalse(m.IsOpen);
+        }
+
+        [Test]
+        public void PlacingCubes_IsOffUntilItsTileIsSelected()
+        {
+            Assert.IsFalse(PlaceObjectsController.IsOn, "or the pinch that opens the menu would also drop a cube");
+            PlaceObjectsController.Toggle();
+            Assert.IsTrue(PlaceObjectsController.IsOn);
+            PlaceObjectsController.Toggle();
+            Assert.IsFalse(PlaceObjectsController.IsOn);
         }
 
         [Test]
@@ -186,7 +207,7 @@ namespace DiyVr.Tests.Home
             string[] ids =
             {
                 "view.camera", "view.overlay", "view.planes", "scan.pick", "scan.visible", "scan.align",
-                "room.show", "room.recalibrate", "room.testcube", "tools.lens", "tools.fivebutton", "tools.clearcubes",
+                "room.show", "room.recalibrate", "room.testcube", "tools.lens", "tools.fivebutton", "tools.placecubes", "tools.clearcubes",
             };
             foreach (var id in ids) Assert.IsNotNull(HomeMenu.Find(id), id);
             Assert.AreEqual(ids.Length, HomeMenu.Entries.Count);
