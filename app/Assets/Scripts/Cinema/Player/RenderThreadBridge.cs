@@ -19,45 +19,81 @@ namespace DiyVr.Movies
         public const int EventUpdate = 2;
         public const int EventRelease = 3;
 
+        /// <summary>Slot 0 is the cinema player (Bind / Issue below); slots 1..7 are for <see cref="Register"/>.</summary>
+        public const int SlotCount = 8;
+        private const int EventBits = 4; // the callback's int is (slot << 4) | event
+
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate void RenderEventFunc(int eventId);
         private static readonly RenderEventFunc Callback = OnRenderEvent; // kept alive so the pointer stays valid
         private static IntPtr _callbackPtr = IntPtr.Zero;
 
-        // Written on the main thread before any event is issued, read on the render thread.
-        private static IntPtr _javaObject = IntPtr.Zero;
-        // Keeps the Java reference valid: queued events run later on the render thread, also after the player was disposed.
-        private static AndroidJavaObject _keepAlive;
-        private static IntPtr _initMethod, _updateMethod, _releaseMethod;
+        // One entry per source. Written on the main thread before any event is issued, read on the render thread.
+        private static readonly IntPtr[] JavaObjects = new IntPtr[SlotCount];
+        private static readonly IntPtr[] InitMethods = new IntPtr[SlotCount];
+        private static readonly IntPtr[] UpdateMethods = new IntPtr[SlotCount];
+        private static readonly IntPtr[] ReleaseMethods = new IntPtr[SlotCount];
+        // Keeps each Java reference valid: queued events run later on the render thread, also after the owner was disposed.
+        private static readonly AndroidJavaObject[] KeepAlive = new AndroidJavaObject[SlotCount];
         private static readonly jvalue[] NoArgs = new jvalue[0];
         [ThreadStatic] private static bool _threadAttached;
 
-        /// <summary>The Java CinemaPlayer object whose renderInit / renderUpdate / renderRelease the events call.</summary>
+        /// <summary>The Java CinemaPlayer object whose renderInit / renderUpdate / renderRelease the events call (slot 0).</summary>
         public static void Bind(AndroidJavaObject player)
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            IntPtr cls = AndroidJNI.GetObjectClass(player.GetRawObject());
-            _initMethod = AndroidJNI.GetMethodID(cls, "renderInit", "()V");
-            _updateMethod = AndroidJNI.GetMethodID(cls, "renderUpdate", "()V");
-            _releaseMethod = AndroidJNI.GetMethodID(cls, "renderRelease", "()V");
-            AndroidJNI.DeleteLocalRef(cls);
-            _keepAlive = player;
-            _javaObject = player.GetRawObject();
-            if (_callbackPtr == IntPtr.Zero) _callbackPtr = Marshal.GetFunctionPointerForDelegate(Callback);
-#endif
+            BindSlot(0, player);
         }
 
         public static void Issue(int eventId)
         {
-            if (_callbackPtr == IntPtr.Zero || _javaObject == IntPtr.Zero) return;
-            GL.IssuePluginEvent(_callbackPtr, eventId);
+            IssueSlot(0, eventId);
+        }
+
+        /// <summary>
+        /// A further source (another Java object with renderInit / renderUpdate / renderRelease). Returns its slot 1..7,
+        /// or -1 when all are taken or this is not a phone build. The slot is freed after the release event ran on the render thread.
+        /// </summary>
+        public static int Register(AndroidJavaObject source)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            for (int slot = 1; slot < SlotCount; slot++)
+            {
+                if (JavaObjects[slot] != IntPtr.Zero) continue;
+                BindSlot(slot, source);
+                return slot;
+            }
+#endif
+            return -1;
+        }
+
+        public static void IssueSlot(int slot, int eventId)
+        {
+            if (_callbackPtr == IntPtr.Zero || slot < 0 || slot >= SlotCount || JavaObjects[slot] == IntPtr.Zero) return;
+            GL.IssuePluginEvent(_callbackPtr, (slot << EventBits) | eventId);
+        }
+
+        private static void BindSlot(int slot, AndroidJavaObject obj)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            IntPtr cls = AndroidJNI.GetObjectClass(obj.GetRawObject());
+            InitMethods[slot] = AndroidJNI.GetMethodID(cls, "renderInit", "()V");
+            UpdateMethods[slot] = AndroidJNI.GetMethodID(cls, "renderUpdate", "()V");
+            ReleaseMethods[slot] = AndroidJNI.GetMethodID(cls, "renderRelease", "()V");
+            AndroidJNI.DeleteLocalRef(cls);
+            KeepAlive[slot] = obj;
+            JavaObjects[slot] = obj.GetRawObject();
+            if (_callbackPtr == IntPtr.Zero) _callbackPtr = Marshal.GetFunctionPointerForDelegate(Callback);
+#endif
         }
 
         [MonoPInvokeCallback(typeof(RenderEventFunc))]
         private static void OnRenderEvent(int eventId)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            IntPtr obj = _javaObject;
+            int slot = eventId >> EventBits;
+            int ev = eventId & ((1 << EventBits) - 1);
+            if (slot < 0 || slot >= SlotCount) return;
+            IntPtr obj = JavaObjects[slot];
             if (obj == IntPtr.Zero) return;
             try
             {
@@ -66,8 +102,9 @@ namespace DiyVr.Movies
                     AndroidJNI.AttachCurrentThread();
                     _threadAttached = true;
                 }
-                IntPtr method = eventId == EventInit ? _initMethod : eventId == EventUpdate ? _updateMethod : _releaseMethod;
+                IntPtr method = ev == EventInit ? InitMethods[slot] : ev == EventUpdate ? UpdateMethods[slot] : ReleaseMethods[slot];
                 AndroidJNI.CallVoidMethod(obj, method, NoArgs);
+                if (slot != 0 && ev == EventRelease) JavaObjects[slot] = IntPtr.Zero; // the source is finished; the slot can be reused
             }
             catch (Exception)
             {
