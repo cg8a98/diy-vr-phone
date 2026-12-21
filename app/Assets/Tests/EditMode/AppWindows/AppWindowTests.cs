@@ -508,7 +508,9 @@ namespace DiyVr.Tests.AppWindows
                 Assert.AreEqual(WindowSpec.PanelWidthMetres, window.localScale.x, 0.001f);
             }
             finally { Object.DestroyImmediate(trial.gameObject); }
-            Assert.IsTrue(host.Calls.Contains("release")); // OnDestroy stops the flow
+            // OnDestroy does not run in EditMode, so stop the flow the way OnDestroy does.
+            trial.Flow.Stop();
+            Assert.IsTrue(host.Calls.Contains("release"));
         }
 
         [Test]
