@@ -1,0 +1,32 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.diyvr.cinema"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    // Own build.gradle means Gradle's default layout (src/main/...) applies, so list the folders explicitly
+    // (same trap as ScanPicker.androidlib and UpdaterRes.androidlib).
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+            res.srcDirs = ['res']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// AndroidX Media3 (Apache 2.0), pinned to one exact stable version. Declared here, in our own module, so the
+// shared mainTemplate.gradle (updater, MediaPipe, ARCore) is left untouched. 'api' makes it reach the app's APK.
+dependencies {
+    api 'androidx.media3:media3-exoplayer:1.6.1'
+    api 'androidx.media3:media3-exoplayer-hls:1.6.1'
+}
