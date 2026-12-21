@@ -5,6 +5,7 @@
         "DiyVr.Runtime",
         "DiyVr.Passthrough",
         "DiyVr.Room.Depth",
+        "DiyVr.Home.Registry",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

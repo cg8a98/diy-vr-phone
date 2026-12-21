@@ -24,7 +24,8 @@ namespace DiyVr.Room
         private readonly float[] _range;        // straight-line distance per candidate cell
         private readonly bool[] _candidate;
         private DepthCameraModel _builtFor;
-        private int _hitStreak, _missStreak;
+        private int _hitStreak, _missStreak, _unseenSamples;
+        private Vector3 _position;
 
         /// <summary>True while a hazard is shown (after confirming, until it has cleared).</summary>
         public bool Active { get; private set; }
@@ -32,6 +33,13 @@ namespace DiyVr.Room
         public Vector3 Direction { get; private set; }
         /// <summary>Straight-line distance in metres. Only meaningful while Active.</summary>
         public float Distance { get; private set; }
+        /// <summary>
+        /// True while the hazard is only remembered: its place has left the camera's view (you turned away), so it
+        /// cannot be seen now. Do not start an auto peek from a remembered hazard.
+        /// </summary>
+        public bool Remembered { get; private set; }
+        /// <summary>World position of the hazard (nearest point) at the last sighting. Only meaningful while Active.</summary>
+        public Vector3 Position { get { return _position; } }
         /// <summary>Candidate cells (after all filters) in the last sample, before the neighbour rule.</summary>
         public int LastCandidateCells { get; private set; }
         /// <summary>True if the last sample ran with a scan.</summary>
@@ -52,7 +60,17 @@ namespace DiyVr.Room
 
         public void Reset()
         {
-            Active = false; _hitStreak = 0; _missStreak = 0; LastCandidateCells = 0;
+            Active = false; Remembered = false; _hitStreak = 0; _missStreak = 0; _unseenSamples = 0; LastCandidateCells = 0;
+        }
+
+        /// <summary>True if the world point falls inside the camera image (in front of it, within the field of view).</summary>
+        public static bool InCameraView(DepthCameraModel k, Vector3 camPos, Quaternion camRot, Vector3 world)
+        {
+            Vector3 local = Quaternion.Inverse(camRot) * (world - camPos);
+            if (local.z <= 0.01f) return false;
+            float u = k.Cx + k.Fx * local.x / local.z;
+            float v = k.Cy - k.Fy * local.y / local.z;
+            return u >= 0f && u <= k.Width && v >= 0f && v <= k.Height;
         }
 
         /// <summary>The unit camera-space direction of a grid cell centre (for tests and visuals).</summary>
@@ -166,7 +184,7 @@ namespace DiyVr.Room
 
             if (found)
             {
-                _hitStreak++; _missStreak = 0;
+                _hitStreak++; _missStreak = 0; _unseenSamples = 0; Remembered = false;
                 Vector3 dirNew = sum.sqrMagnitude > 1e-6f ? sum.normalized : Vector3.forward;
                 if (Active)
                 {
@@ -174,18 +192,46 @@ namespace DiyVr.Room
                     Vector3 d = Vector3.Slerp(Direction, dirNew, a);
                     Direction = d.sqrMagnitude > 1e-6f ? d.normalized : dirNew;
                     Distance = Mathf.Lerp(Distance, nearest, a);
+                    _position = camPos + Direction * Distance;
                 }
                 else if (_hitStreak >= s.ConfirmSamples)
                 {
                     Active = true;
                     Direction = dirNew;
                     Distance = nearest;
+                    _position = camPos + Direction * Distance;
                 }
             }
             else
             {
-                _missStreak++; _hitStreak = 0;
-                if (Active && _missStreak >= s.ClearSamples) Active = false;
+                _hitStreak = 0;
+                if (!Active) { _missStreak++; return; }
+                if (InCameraView(model, camPos, camRot, _position))
+                {
+                    // Its place is in view and nothing is there: it left.
+                    Remembered = false;
+                    _unseenSamples = 0;
+                    _missStreak++;
+                    if (_missStreak >= s.ClearSamples) { Active = false; _missStreak = 0; }
+                }
+                else
+                {
+                    // Out of view (turned away): keep it for a while, and let walking update direction and distance.
+                    _missStreak = 0;
+                    _unseenSamples++;
+                    Vector3 to = _position - camPos;
+                    float dist = to.magnitude;
+                    if (_unseenSamples > s.RememberSamples || dist > limit || dist < 1e-3f)
+                    {
+                        Active = false; Remembered = false; _unseenSamples = 0;
+                    }
+                    else
+                    {
+                        Remembered = true;
+                        Direction = to / dist;
+                        Distance = dist;
+                    }
+                }
             }
         }
 

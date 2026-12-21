@@ -260,7 +260,7 @@ namespace DiyVr.Room
             XRCameraIntrinsics k;
             if (_cameraManager != null && _cameraManager.TryGetIntrinsics(out k)
                 && k.resolution.x > 0 && k.resolution.y > 0 && k.focalLength.x > 0f && k.focalLength.y > 0f)
-                return new DepthCameraModel(k.focalLength.x, k.focalLength.y, k.principalPoint.x, k.principalPoint.y, k.resolution.x, k.resolution.y);
+                return DepthCameraCrop.ForDepthImage(new DepthCameraModel(k.focalLength.x, k.focalLength.y, k.principalPoint.x, k.principalPoint.y, k.resolution.x, k.resolution.y), depthW, depthH);
             float f = depthW * 0.5f / Mathf.Tan(35f * Mathf.Deg2Rad);
             return new DepthCameraModel(f, f, depthW * 0.5f, depthH * 0.5f, depthW, depthH);
         }
@@ -298,7 +298,7 @@ namespace DiyVr.Room
 
         private void AutoPeek()
         {
-            bool near = DepthWarnings.IsOn && _logic.Active && _logic.Distance < (_peek.IsPeeking ? AutoPeekKeepDistance : AutoPeekDistance);
+            bool near = DepthWarnings.IsOn && _logic.Active && !_logic.Remembered && _logic.Distance < (_peek.IsPeeking ? AutoPeekKeepDistance : AutoPeekDistance);
             if (_peek.ConsumeUserCancelled()) _autoLatched = true;
             if (!near) _autoLatched = false;
             if (near && DepthWarnings.AutoPeek && !_autoLatched) _peek.Peek(AutoPeekHold, Time.unscaledTimeAsDouble);

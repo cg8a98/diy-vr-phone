@@ -21,6 +21,36 @@ namespace DiyVr.Room
         }
     }
 
+    /// <summary>
+    /// The camera intrinsics belong to the camera image (for example 4:3), the depth image is often 16:9. The depth
+    /// image covers a centred crop of the camera image; this returns a model for exactly that crop.
+    /// </summary>
+    public static class DepthCameraCrop
+    {
+        public static DepthCameraModel ForDepthImage(DepthCameraModel k, int depthWidth, int depthHeight)
+        {
+            if (!k.IsValid || depthWidth <= 0 || depthHeight <= 0) return k;
+            float depthAspect = (float)depthWidth / depthHeight;
+            float camAspect = k.Width / k.Height;
+            if (Mathf.Abs(depthAspect / camAspect - 1f) < 0.01f) return k;
+            DepthCameraModel r = k;
+            if (depthAspect > camAspect)
+            {
+                // Depth is wider: full width, the top and bottom of the camera image are cut off.
+                float h = k.Width * depthHeight / depthWidth;
+                r.Height = h;
+                r.Cy = k.Cy - (k.Height - h) * 0.5f;
+            }
+            else
+            {
+                float w = k.Height * depthWidth / depthHeight;
+                r.Width = w;
+                r.Cx = k.Cx - (k.Width - w) * 0.5f;
+            }
+            return r;
+        }
+    }
+
     /// <summary>Read access to one depth image. Depth is metres ALONG the camera's z axis; 0 or less means "no value".</summary>
     public interface IDepthSource
     {
@@ -89,6 +119,8 @@ namespace DiyVr.Room
         public int ConfirmSamples = 3;
         /// <summary>Samples in a row without a hazard before it clears.</summary>
         public int ClearSamples = 3;
+        /// <summary>A hazard whose place left the view stays this many samples (15 at 5 per second = 3 s).</summary>
+        public int RememberSamples = 15;
         /// <summary>How fast the shown direction and distance follow a new sample (0..1).</summary>
         public float Smoothing = 0.5f;
     }

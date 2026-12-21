@@ -1,3 +1,4 @@
+using DiyVr.Home;
 using DiyVr.Room;
 using NUnit.Framework;
 using UnityEngine;
@@ -31,6 +32,35 @@ namespace DiyVr.Tests
             Assert.IsFalse(DepthWarnings.HasHazard);
             Assert.IsFalse(DepthWarnings.Nearest(out dir, out dist));
             Assert.IsNotNull(DepthWarnings.Status);
+        }
+
+        [Test]
+        public void HomeTiles_AreRegisteredInTheRightGroups()
+        {
+            DepthBootstrap.RegisterTiles();
+            try
+            {
+                HomeEntry d = HomeMenu.Find("room.depthwarnings");
+                HomeEntry a = HomeMenu.Find("room.autopeek");
+                HomeEntry p = HomeMenu.Find("view.peek");
+                Assert.IsNotNull(d); Assert.IsNotNull(a); Assert.IsNotNull(p);
+                Assert.AreEqual(HomeMenu.GroupRoom, d.Group);
+                Assert.AreEqual(HomeMenu.GroupRoom, a.Group);
+                Assert.AreEqual(HomeMenu.GroupView, p.Group);
+                Assert.IsTrue(p.CloseMenuOnSelect);
+                Assert.AreEqual("Off", p.StatusText());
+                DepthWarnings.SetOn(true);
+                Assert.AreEqual("On", d.StatusText());
+                d.Select();
+                Assert.AreEqual("Off", d.StatusText());
+                p.Select(); // no app running: must not throw
+            }
+            finally
+            {
+                HomeMenu.Unregister("room.depthwarnings");
+                HomeMenu.Unregister("room.autopeek");
+                HomeMenu.Unregister("view.peek");
+            }
         }
 
         [Test]

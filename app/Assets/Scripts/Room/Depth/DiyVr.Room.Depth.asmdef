@@ -8,6 +8,7 @@
         "DiyVr.Hands",
         "DiyVr.Hands.Core",
         "DiyVr.Room.Boundary",
+        "DiyVr.Home.Registry",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems",
         "Unity.Collections"
