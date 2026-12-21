@@ -281,8 +281,7 @@ namespace DiyVr.Movies
                     RenderThreadBridge.Issue(RenderThreadBridge.EventRelease);
                 }
                 catch (Exception) { }
-                RenderThreadBridge.Unbind();
-                _java.Dispose();
+                // Not disposed here: the release event above is still queued and needs it (RenderThreadBridge holds it).
                 _java = null;
             }
 #endif

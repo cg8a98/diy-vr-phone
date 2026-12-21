@@ -208,7 +208,8 @@ namespace DiyVr.Movies
             {
                 ChordCommand cmd = _chord.Update(CinemaChord.Read(Gamepad.current));
                 UpdateModal(_chord.ModifierHeld);
-                if (cmd != ChordCommand.None) Execute(cmd);
+                // Another feature (scan align) that owns the controller keeps it.
+                if (cmd != ChordCommand.None && _modalByUs) Execute(cmd);
             }
             if (injected != ChordCommand.None) Execute(injected);
             if (_picking) PollPicker();
@@ -352,12 +353,20 @@ namespace DiyVr.Movies
 
         private void OnState(CinemaState state)
         {
-            if (!DarkRoomState.WantsDark(state)) EndSession();
+            // Shown again here too, not only in Play: switching to the fallback player and seeking after the end both come
+            // back from a state that hid the screen.
+            if (DarkRoomState.WantsDark(state)) BeginSession(); else EndSession();
             if (StateChanged != null) StateChanged(state);
         }
 
         private void OnEnded() { if (Ended != null) Ended(); }
         private void OnError(string message) { Message = message; if (Error != null) Error(message); }
+
+        private void BeginSession()
+        {
+            if (Settings.DarkRoom) _dark.Enter();
+            if (Screen != null) Screen.SetVisible(true);
+        }
 
         private void EndSession()
         {

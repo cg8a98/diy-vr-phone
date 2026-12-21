@@ -45,6 +45,8 @@ final class GlBlitter {
     private static final int GL_VERTEX_ARRAY_BINDING = 0x85B5;
     private static final int GL_DRAW_FRAMEBUFFER_BINDING = 0x8CA6;
     private static final int GL_READ_FRAMEBUFFER_BINDING = 0x8CAA;
+    private static final int GL_SAMPLER_BINDING = 0x8919;
+    private static final int GL_PIXEL_UNPACK_BUFFER_BINDING = 0x88EF;
 
     private final AtomicBoolean frameAvailable = new AtomicBoolean(false);
     private final float[] matrix = new float[16];
@@ -171,6 +173,8 @@ final class GlBlitter {
         }
         State saved = State.save(this);
         try {
+            // updateTexImage binds to whichever unit is active, so choose unit 0 first (the one that is restored).
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             surfaceTexture.updateTexImage();
             surfaceTexture.getTransformMatrix(matrix);
 
@@ -184,7 +188,6 @@ final class GlBlitter {
             GLES20.glViewport(0, 0, outWidth, outHeight);
             GLES20.glUseProgram(program);
             GLES20.glUniformMatrix4fv(matrixLocation, 1, false, matrix, 0);
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexture);
             GLES30.glBindVertexArray(vao);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
@@ -277,7 +280,7 @@ final class GlBlitter {
 
     /** The GL state this class touches, saved before and restored after every call. */
     private static final class State {
-        int drawFbo, readFbo, program, activeTexture, tex2d, texExternal, vao, arrayBuffer;
+        int drawFbo, readFbo, program, activeTexture, tex2d, texExternal, vao, arrayBuffer, sampler, unpackBuffer;
         final int[] viewport = new int[4];
         final boolean[] mask = new boolean[4];
         boolean blend, depth, cull, scissor, stencil;
@@ -292,6 +295,13 @@ final class GlBlitter {
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             GLES20.glGetIntegerv(GLES20.GL_TEXTURE_BINDING_2D, a, 0); s.tex2d = a[0];
             GLES20.glGetIntegerv(GL_TEXTURE_BINDING_EXTERNAL_OES, a, 0); s.texExternal = a[0];
+            // Unity leaves its own sampler object on the unit. It overrides the texture's settings, and one with mipmaps or
+            // repeat makes an external (video) texture read as black.
+            GLES20.glGetIntegerv(GL_SAMPLER_BINDING, a, 0); s.sampler = a[0];
+            GLES30.glBindSampler(0, 0);
+            // With an unpack buffer bound, glTexImage2D(null) would read from it instead of just reserving memory.
+            GLES20.glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, a, 0); s.unpackBuffer = a[0];
+            GLES20.glBindBuffer(GLES30.GL_PIXEL_UNPACK_BUFFER, 0);
             GLES20.glActiveTexture(s.activeTexture);
             GLES20.glGetIntegerv(GL_VERTEX_ARRAY_BINDING, a, 0); s.vao = a[0];
             GLES20.glGetIntegerv(GLES20.GL_ARRAY_BUFFER_BINDING, a, 0); s.arrayBuffer = a[0];
@@ -308,6 +318,8 @@ final class GlBlitter {
         void restore(GlBlitter g) {
             GLES30.glBindVertexArray(vao);
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, arrayBuffer);
+            GLES20.glBindBuffer(GLES30.GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
+            GLES30.glBindSampler(0, sampler);
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex2d);
             GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texExternal);

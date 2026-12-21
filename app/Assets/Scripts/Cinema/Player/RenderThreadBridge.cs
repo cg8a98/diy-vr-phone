@@ -26,6 +26,8 @@ namespace DiyVr.Movies
 
         // Written on the main thread before any event is issued, read on the render thread.
         private static IntPtr _javaObject = IntPtr.Zero;
+        // Keeps the Java reference valid: queued events run later on the render thread, also after the player was disposed.
+        private static AndroidJavaObject _keepAlive;
         private static IntPtr _initMethod, _updateMethod, _releaseMethod;
         private static readonly jvalue[] NoArgs = new jvalue[0];
         [ThreadStatic] private static bool _threadAttached;
@@ -39,14 +41,10 @@ namespace DiyVr.Movies
             _updateMethod = AndroidJNI.GetMethodID(cls, "renderUpdate", "()V");
             _releaseMethod = AndroidJNI.GetMethodID(cls, "renderRelease", "()V");
             AndroidJNI.DeleteLocalRef(cls);
+            _keepAlive = player;
             _javaObject = player.GetRawObject();
             if (_callbackPtr == IntPtr.Zero) _callbackPtr = Marshal.GetFunctionPointerForDelegate(Callback);
 #endif
-        }
-
-        public static void Unbind()
-        {
-            _javaObject = IntPtr.Zero;
         }
 
         public static void Issue(int eventId)

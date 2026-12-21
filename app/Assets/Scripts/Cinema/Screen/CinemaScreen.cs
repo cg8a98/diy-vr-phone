@@ -164,6 +164,7 @@ namespace DiyVr.Movies
                 _bw = s.Width; _bh = height; _bd = s.Distance; _bc = s.Curvature;
                 PlaceSubtitle(height, s);
             }
+            else if (!Mathf.Approximately(_subScale, s.SubtitleScale)) PlaceSubtitle(height, s);
 
             Vector2 inset = Vector2.zero;
             if (texture != null && StereoLayout.IsStereo(s.Stereo)) inset = new Vector2(0.5f / texture.width, 0.5f / texture.height);

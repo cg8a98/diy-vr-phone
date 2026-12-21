@@ -192,6 +192,20 @@ namespace DiyVr.Tests
         }
 
         [Test]
+        public void Screen_comes_back_when_a_player_resumes_after_an_error_or_the_end()
+        {
+            Cinema.Play("file:///a.mp4");
+            _p.RaiseError("video setup failed"); // what happens just before the switch to the fallback player
+            Assert.IsFalse(_c.Screen.gameObject.activeSelf);
+            _p.SetState(CinemaState.Buffering);
+            Assert.IsTrue(_c.Screen.gameObject.activeSelf);
+            Assert.IsTrue(Cinema.SessionActive);
+            _p.RaiseEnded();
+            _p.SetState(CinemaState.Playing); // seek back after the end
+            Assert.IsTrue(_c.Screen.gameObject.activeSelf);
+        }
+
+        [Test]
         public void Commands_reach_the_player()
         {
             Cinema.Play("file:///a.mp4");
