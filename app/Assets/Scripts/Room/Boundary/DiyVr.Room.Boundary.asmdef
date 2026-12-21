@@ -1,0 +1,17 @@
+{
+    "name": "DiyVr.Room.Boundary",
+    "rootNamespace": "DiyVr.Room",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Room.ScanLoad"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
