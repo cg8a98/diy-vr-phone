@@ -36,9 +36,9 @@ namespace DiyVr.Tests
         }
 
         [Test]
-        public void Private_And_Secret_ShowOnlyTheAppName()
+        public void Secret_ShowsOnlyTheAppName()
         {
-            foreach (int vis in new[] { NotificationItem.VisibilityPrivate, NotificationItem.VisibilitySecret, 7 })
+            foreach (int vis in new[] { NotificationItem.VisibilitySecret })
             {
                 var item = N.Item("k", "Bank", "Your code is 1234");
                 item.Visibility = vis;
@@ -49,6 +49,29 @@ namespace DiyVr.Tests
                 Assert.AreEqual("Chat", safe.AppName);
                 Assert.AreEqual("Your code is 1234", item.Text, "the input must not be changed");
             }
+        }
+
+        [Test]
+        public void PrivateAndNoVisibilitySet_ShowTheirText()
+        {
+            // Android's default visibility is PRIVATE (0), so an app that sets nothing must still show its text.
+            var plain = new NotificationItem { Key = "k", Package = "p", AppName = "Mail", Title = "Bob", Text = "Lunch?" };
+            plain.Visibility = 0;
+            var safe = NotificationFilter.ApplyPrivacy(plain);
+            Assert.AreEqual("Lunch?", safe.Text);
+            Assert.IsFalse(safe.Hidden);
+            plain.Visibility = NotificationItem.VisibilityPublic;
+            Assert.AreEqual("Lunch?", NotificationFilter.ApplyPrivacy(plain).Text);
+        }
+
+        [Test]
+        public void HideAllText_HidesEvenPublic_AndDoesNotChangeTheInput()
+        {
+            var item = N.Item("k", "Anna", "Hi");
+            var safe = NotificationFilter.ApplyPrivacy(item, true);
+            Assert.IsTrue(safe.Hidden);
+            Assert.AreEqual("", safe.Text);
+            Assert.AreEqual("Hi", item.Text);
         }
 
         [Test]

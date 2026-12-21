@@ -80,6 +80,21 @@ namespace DiyVr.Tests
         }
 
         [Test]
+        public void HideText_DefaultOffAndToggles()
+        {
+            bool before = VrNotifications.HideText;
+            try
+            {
+                VrNotifications.SetHideText(false);
+                Assert.IsTrue(VrNotifications.ToggleHideText());
+                VrNotifications.Hub.Ingest(N.Seed(N.Item("a", "A", "secret text", time: 1)), 1000);
+                Assert.AreEqual("", VrNotifications.History[0].Text);
+                Assert.IsFalse(VrNotifications.ToggleHideText());
+            }
+            finally { VrNotifications.SetHideText(before); }
+        }
+
+        [Test]
         public void History_IsReadOnlyNewestFirst()
         {
             VrNotifications.Hub.Ingest(N.Seed(N.Item("a", time: 1)), 1000);

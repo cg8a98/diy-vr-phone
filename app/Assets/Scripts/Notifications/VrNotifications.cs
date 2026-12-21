@@ -12,6 +12,7 @@ namespace DiyVr.Notifications
     /// </summary>
     public static class VrNotifications
     {
+        private const string HideKey = "diyvr.notifications.hidetext";
         private const string EnabledKey = "diyvr.notifications.enabled";
 
         /// <summary>The logic behind it all (history and toast queue). Exposed for tests and the toast view.</summary>
@@ -55,6 +56,34 @@ namespace DiyVr.Notifications
         public static string Status
         {
             get { return BuildStatus(NotificationBridge.Supported, Enabled, ListenerAccess, ListenerConnected, DndAccess, DndStateNow); }
+        }
+
+        /// <summary>Show only app names (no title or text), for screen sharing. Default off, saved.</summary>
+        public static bool HideText
+        {
+            get
+            {
+                if (!_loaded) LoadEnabled();
+                return Hub.HideText;
+            }
+        }
+
+        public static bool ToggleHideText()
+        {
+            SetHideText(!HideText);
+            return Hub.HideText;
+        }
+
+        public static void SetHideText(bool on)
+        {
+            if (!_loaded) LoadEnabled();
+            Hub.HideText = on;
+            try
+            {
+                PlayerPrefs.SetInt(HideKey, on ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            catch (Exception) { }
         }
 
         /// <summary>Switches phone notifications in the headset on or off. Returns the new state.</summary>
@@ -133,6 +162,8 @@ namespace DiyVr.Notifications
             try { EnabledFlag = PlayerPrefs.GetInt(EnabledKey, 1) != 0; }
             catch (Exception) { EnabledFlag = true; }
             Hub.ToastsEnabled = EnabledFlag;
+            try { Hub.HideText = PlayerPrefs.GetInt(HideKey, 0) != 0; }
+            catch (Exception) { Hub.HideText = false; }
         }
     }
 }

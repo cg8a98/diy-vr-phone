@@ -18,13 +18,14 @@ namespace DiyVr.Notifications
         }
 
         /// <summary>
-        /// Private and secret notifications show only the app name. Anything that is not clearly public is treated as
-        /// private. Returns a copy; the input is not changed.
+        /// Secret notifications show only the app name. Public and private ones (private is Android's default, so most
+        /// chats and mails) show their text, because only the wearer sees the headset. With hideAllText (for a screen
+        /// share) every notification shows only the app name. Returns a copy; the input is not changed.
         /// </summary>
-        public static NotificationItem ApplyPrivacy(NotificationItem item)
+        public static NotificationItem ApplyPrivacy(NotificationItem item, bool hideAllText = false)
         {
             NotificationItem copy = item.Clone();
-            if (copy.Visibility != NotificationItem.VisibilityPublic)
+            if (hideAllText || copy.Visibility == NotificationItem.VisibilitySecret)
             {
                 copy.Title = string.Empty;
                 copy.Text = string.Empty;

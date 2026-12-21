@@ -25,8 +25,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * Event format (one string per event, fields split by U+001F): op, key, package, appName, title, text, postTimeMs,
  * flags, visibility. op is P (posted or updated), S (already there when we connected: history only) or R (removed).
- * C# decides what to show (filtering, private notifications); this class blanks title and text for notifications that
- * are not public, as a second guard.
+ * C# decides what to show (filtering, private notifications); this class blanks title and text for SECRET notifications
+ * only, as a second guard.
  */
 public class VrNotificationListener extends NotificationListenerService {
     static final char FIELD = '\u001f';
@@ -95,7 +95,8 @@ public class VrNotificationListener extends NotificationListenerService {
             // Our own notifications and the clearly useless kinds never leave this class.
             if (pkg.equals(getPackageName())) return;
             int flags = n.flags;
-            boolean pub = n.visibility == Notification.VISIBILITY_PUBLIC;
+            // Only the wearer sees the headset, so PUBLIC and PRIVATE (the Android default) show their text; SECRET does not.
+            boolean pub = n.visibility != Notification.VISIBILITY_SECRET;
             String title = "";
             String text = "";
             Bundle extras = n.extras;

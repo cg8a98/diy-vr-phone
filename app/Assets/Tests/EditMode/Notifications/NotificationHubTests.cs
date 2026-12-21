@@ -68,8 +68,8 @@ namespace DiyVr.Tests
         public void Private_StoredWithoutText_AndEveryNewPostStillToasts()
         {
             var hub = NewHub();
-            var p1 = N.Item("a", "Bank", "code 1234", time: Now - 100); p1.Visibility = NotificationItem.VisibilityPrivate;
-            var p2 = N.Item("a", "Bank", "code 5678", time: Now); p2.Visibility = NotificationItem.VisibilityPrivate;
+            var p1 = N.Item("a", "Bank", "code 1234", time: Now - 100); p1.Visibility = NotificationItem.VisibilitySecret;
+            var p2 = N.Item("a", "Bank", "code 5678", time: Now); p2.Visibility = NotificationItem.VisibilitySecret;
             hub.Ingest(N.Post(p1), Now);
             Assert.AreEqual("", hub.History.Items[0].Text);
             Assert.IsTrue(hub.History.Items[0].Hidden);
@@ -77,6 +77,28 @@ namespace DiyVr.Tests
             Assert.IsTrue(hub.Toasts.Current.Hidden);
             hub.Ingest(N.Post(p2), Now);
             Assert.AreEqual(Now, hub.Toasts.Current.TimeMs, "second private message updated the showing toast");
+        }
+
+        [Test]
+        public void HideTextSwitch_HidesText_DefaultOff()
+        {
+            var hub = NewHub();
+            Assert.IsFalse(hub.HideText);
+            hub.Ingest(N.Post(N.Item("a", "Anna", "Hi", time: Now)), Now);
+            Assert.AreEqual("Hi", hub.History.Items[0].Text);
+            hub.HideText = true;
+            hub.Ingest(N.Post(N.Item("b", "Anna", "Hi", time: Now)), Now);
+            Assert.AreEqual("", hub.History.Items[0].Text);
+            Assert.IsTrue(hub.History.Items[0].Hidden);
+        }
+
+        [Test]
+        public void PrivateVisibilityNotification_ShowsTextThroughTheHub()
+        {
+            var hub = NewHub();
+            var item = N.Item("a", "Bob", "Lunch?", time: Now); item.Visibility = NotificationItem.VisibilityPrivate;
+            hub.Ingest(N.Post(item), Now);
+            Assert.AreEqual("Lunch?", hub.History.Items[0].Text);
         }
 
         [Test]

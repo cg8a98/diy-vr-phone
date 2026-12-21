@@ -64,7 +64,23 @@ namespace DiyVr.Notifications
         private readonly IDndBackend _backend;
         private readonly IDndStore _store;
 
+        // Android applies our own restore a moment later. Engage right after could read our stale filter and wrongly
+        // decide the owner had Do Not Disturb on. After we changed something, look again a few times (never change a
+        // setting that is still on after the retries: that one is the owner's).
+        public const float RetrySeconds = 1.5f;
+        public const int MaxRetries = 3;
+        private int _retriesLeft;
+        private float _retryIn;
+
         public DndState State { get; private set; }
+
+        /// <summary>Call every frame with the elapsed time; runs the delayed re-check.</summary>
+        public void Tick(float dt)
+        {
+            if (_retryIn <= 0f) return;
+            _retryIn -= dt;
+            if (_retryIn <= 0f) Engage();
+        }
 
         public DndStateMachine(IDndBackend backend, IDndStore store)
         {
@@ -90,6 +106,7 @@ namespace DiyVr.Notifications
         public void Engage()
         {
             if (State == DndState.Engaged) return;
+            _retryIn = 0f;
             if (!_backend.HasAccess)
             {
                 State = DndState.NoAccess;
@@ -103,6 +120,11 @@ namespace DiyVr.Notifications
             if (current != DndFilter.All && current != DndFilter.Unknown)
             {
                 State = DndState.UserHadDnd;
+                if (_retriesLeft > 0)
+                {
+                    _retriesLeft--;
+                    _retryIn = RetrySeconds;
+                }
                 return;
             }
 
@@ -110,6 +132,8 @@ namespace DiyVr.Notifications
             if (_backend.SetFilter(DndFilter.Priority))
             {
                 State = DndState.Engaged;
+                _retryIn = 0f;
+                _retriesLeft = 0;
             }
             else
             {
@@ -150,6 +174,7 @@ namespace DiyVr.Notifications
 
             if (done)
             {
+                _retriesLeft = MaxRetries;
                 _store.Clear();
                 State = DndState.Idle;
             }

@@ -23,7 +23,7 @@ namespace DiyVr.Tests
         public void Layout_HiddenShowsOnlyAppAndGenericLine()
         {
             var raw = N.Item("k", "Bank", "secret");
-            raw.Visibility = NotificationItem.VisibilityPrivate;
+            raw.Visibility = NotificationItem.VisibilitySecret;
             var item = NotificationFilter.ApplyPrivacy(raw);
             var layout = ToastLayout.From(item);
             Assert.AreEqual("Chat", layout.App);

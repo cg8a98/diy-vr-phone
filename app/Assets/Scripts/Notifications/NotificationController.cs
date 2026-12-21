@@ -47,6 +47,7 @@ namespace DiyVr.Notifications
             if (!NotificationBridge.Supported) return;
             float dt = Time.unscaledDeltaTime;
             VrNotifications.Hub.Toasts.Tick(dt);
+            _dnd.Tick(dt);
             if (VrNotifications.Enabled != _lastEnabled)
             {
                 _lastEnabled = VrNotifications.Enabled;

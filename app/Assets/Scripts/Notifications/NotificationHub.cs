@@ -17,6 +17,9 @@ namespace DiyVr.Notifications
         /// <summary>When false, events still fill the history but no toasts are queued.</summary>
         public bool ToastsEnabled = true;
 
+        /// <summary>Show only app names, for when someone else watches a screen share. Default off.</summary>
+        public bool HideText;
+
         public NotificationHub(string ownPackage)
         {
             _ownPackage = ownPackage;
@@ -42,7 +45,7 @@ namespace DiyVr.Notifications
                 return;
             }
 
-            NotificationItem safe = NotificationFilter.ApplyPrivacy(item);
+            NotificationItem safe = NotificationFilter.ApplyPrivacy(item, HideText);
             NotificationItem previous = History.Find(safe.Key);
             History.AddOrUpdate(safe);
 

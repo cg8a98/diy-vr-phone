@@ -12,12 +12,14 @@ namespace DiyVr.Tests
             public int Filter = DndFilter.All;
             public bool RefuseSet;
             public int SetCalls;
+            public int Lag;                 // reads keep returning the old filter for this many calls after a change
+            private int _lagLeft; private int _stale;
             public DndRecord Record;
 
             public bool HasAccess { get { return Access; } }
             public bool PerAppRule { get { return PerApp; } }
-            public int GetFilter() { return Filter; }
-            public bool SetFilter(int f) { SetCalls++; if (RefuseSet || !Access) return false; Filter = f; return true; }
+            public int GetFilter() { if (_lagLeft > 0) { _lagLeft--; return _stale; } return Filter; }
+            public bool SetFilter(int f) { SetCalls++; if (RefuseSet || !Access) return false; _stale = Filter; _lagLeft = Lag; Filter = f; return true; }
             public DndRecord Load() { return Record; }
             public void Save(DndRecord r) { Record = r; }
             public void Clear() { Record = default(DndRecord); }
@@ -175,6 +177,51 @@ namespace DiyVr.Tests
             p.Access = true;
             Make(p).RecoverOnStart();
             Assert.AreEqual(DndFilter.All, p.Filter);
+        }
+
+        [Test]
+        public void LaggingFilterAfterCrashRecovery_IsNotTakenForTheOwnersDnd()
+        {
+            var p = new FakePhone();
+            Make(p).Engage();                 // crash, Priority is left on
+            p.Lag = 1;                        // the restore below shows up one read late
+            var m = Make(p);
+            m.RecoverOnStart();               // restores to All, but the next read still says Priority
+            m.Engage();                       // same frame: sees our own stale filter
+            Assert.AreEqual(DndState.UserHadDnd, m.State);
+            m.Tick(DndStateMachine.RetrySeconds + 0.1f);
+            Assert.AreEqual(DndState.Engaged, m.State);
+            Assert.AreEqual(DndFilter.Priority, p.Filter);
+            m.Restore();
+            Assert.AreEqual(DndFilter.All, p.Filter);
+        }
+
+        [Test]
+        public void QuickPauseResume_WithLaggingFilter_EngagesAfterTheRetry()
+        {
+            var p = new FakePhone { Lag = 2 };
+            var m = Make(p);
+            m.Engage();
+            m.Restore();                      // pause
+            m.Engage();                       // resume at once: reads lag (twice)
+            for (int i = 0; i < 4 && !m.IsEngaged; i++) m.Tick(DndStateMachine.RetrySeconds + 0.1f);
+            Assert.IsTrue(m.IsEngaged);
+            m.Restore();
+            Assert.AreEqual(DndFilter.All, p.Filter);
+        }
+
+        [Test]
+        public void RealUserDnd_IsRetriedAFewTimesButNeverChanged()
+        {
+            var p = new FakePhone();
+            var m = Make(p);
+            m.Engage(); m.Restore();          // we changed something, so retries are allowed
+            p.Filter = DndFilter.Alarms;      // the owner turns Do Not Disturb on right after
+            m.Engage();
+            for (int i = 0; i < 10; i++) m.Tick(DndStateMachine.RetrySeconds + 0.1f);
+            Assert.AreEqual(DndState.UserHadDnd, m.State);
+            Assert.AreEqual(DndFilter.Alarms, p.Filter);
+            Assert.AreEqual(2, p.SetCalls, "only our own engage and restore ever set anything");
         }
 
         [Test]
