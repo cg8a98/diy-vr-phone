@@ -9,6 +9,8 @@
         "DiyVr.Passthrough",
         "DiyVr.LensTool",
         "DiyVr.Updater",
+        "DiyVr.Home.Registry",
+        "DiyVr.Ui",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

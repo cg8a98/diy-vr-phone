@@ -51,6 +51,7 @@ namespace DiyVr.Hands
         private readonly RollingAverage _ageMs = new RollingAverage(20);
         private readonly RollingAverage _convertMs = new RollingAverage(20);
         private readonly RateMeter _rate = new RateMeter(16);
+        private readonly HandRateLimiter _limiter = new HandRateLimiter();
         private readonly CameraAgeProbe _camProbe = new CameraAgeProbe(); // 2.2e diagnostics: what the camera age is made of
         private bool _subscribed, _modesRead, _busyAtUpdate;
         private readonly object _lock = new object();
@@ -84,6 +85,15 @@ namespace DiyVr.Hands
 
         /// <summary>Why the service is off, or "running" / "starting".</summary>
         public string Status { get; private set; } = "starting";
+
+        /// <summary>
+        /// Most hand results per second the service may start (thermal governor hook). 0 = no limit, the default.
+        /// </summary>
+        public float MaxRate
+        {
+            get { return _limiter.MaxRate; }
+            set { _limiter.MaxRate = value < 0f ? 0f : value; }
+        }
 
         /// <summary>"GPU" or "CPU": what the landmarker runs on.</summary>
         public string Delegate { get { return _delegate; } }
@@ -282,7 +292,9 @@ namespace DiyVr.Hands
 
         private void TryStartFrame()
         {
-            if (_camera == null || !_camera.TryAcquireLatestCpuImage(out XRCpuImage image))
+            if (_camera == null || !_limiter.IsReady(Time.unscaledTimeAsDouble))
+                return;
+            if (!_camera.TryAcquireLatestCpuImage(out XRCpuImage image))
                 return;
 
             try
@@ -335,6 +347,7 @@ namespace DiyVr.Hands
                 image.Dispose(); // every acquired image, every frame
             }
 
+            _limiter.Started(Time.unscaledTimeAsDouble);
             Volatile.Write(ref _busy, 1);
             _wake.Release();
         }

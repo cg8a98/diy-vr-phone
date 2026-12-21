@@ -199,12 +199,12 @@ namespace DiyVr.Room
             float now = Time.unscaledTime;
             if (_root == null)
             {
-                Say("Align: no scan loaded (press START to choose one)", now);
+                Say("Align: no scan loaded (choose one in the home menu)", now);
                 return false;
             }
             if (!_root.activeInHierarchy)
             {
-                Say("Align: the scan is hidden (hold START to show it)", now);
+                Say("Align: the scan is hidden (show it from the home menu)", now);
                 return false;
             }
             RoomFrame frame = RoomFrame.Current;

@@ -1,0 +1,24 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.diyvr.notifications"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    // Own build.gradle, so Gradle's default layout (src/main/...) would apply and our manifest and Java files would be
+    // silently ignored (same trap as ScanPicker.androidlib and UpdaterRes.androidlib).
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

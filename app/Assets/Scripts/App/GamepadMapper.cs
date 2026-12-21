@@ -18,12 +18,15 @@ namespace DiyVr.App
         TogglePassthrough,
         ToggleOverlay,
         TogglePlanes,
+        /// <summary>START: open the home menu, or close it when it is open.</summary>
+        ToggleMenu,
     }
 
     /// <summary>Snapshot of the controller buttons for one frame (true = held down).</summary>
     public struct GamepadButtons
     {
         public bool Y, A, B, X, View;
+        public bool Start;          // START (menu button)
         public bool DpadUp, DpadDown, DpadLeft, DpadRight;
         public bool LeftShoulder, RightShoulder;
         public bool RightStick; // right stick click
@@ -32,7 +35,7 @@ namespace DiyVr.App
     /// <summary>
     /// Pure button-to-action logic, no Unity types. Each press fires once (edge); D-pad left/right repeat while
     /// held: first after <see cref="RepeatDelay"/>, then every <see cref="RepeatInterval"/>.
-    /// Lens-tool actions are dropped while the lens tool is closed; Y, X and View always work; A means Save while open and PlaceCube (move the test cube) while closed.
+    /// Lens-tool actions are dropped while the lens tool is closed; Y, X, View and START (home menu) always work; A means Save while open and PlaceCube (move the test cube) while closed.
     /// A button already held when the lens tool opens does not fire (only a fresh press does).
     /// </summary>
     public sealed class GamepadMapper
@@ -58,6 +61,7 @@ namespace DiyVr.App
             if (Pressed(now.X, _prev.X)) actions.Add(GamepadAction.TogglePassthrough);
             if (Pressed(now.View, _prev.View)) actions.Add(GamepadAction.ToggleOverlay);
             if (Pressed(now.RightStick, _prev.RightStick)) actions.Add(GamepadAction.TogglePlanes);
+            if (Pressed(now.Start, _prev.Start)) actions.Add(GamepadAction.ToggleMenu);
 
             // Left and right together cancel each other.
             bool left = now.DpadLeft && !now.DpadRight;
