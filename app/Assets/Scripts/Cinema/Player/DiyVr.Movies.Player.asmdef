@@ -1,0 +1,14 @@
+{
+    "name": "DiyVr.Movies.Player",
+    "rootNamespace": "DiyVr.Movies",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
