@@ -224,12 +224,21 @@ namespace DiyVr.Jellyfin
             Texture2D tex = null;
             if (refusal == null)
             {
-                using (var req = UnityWebRequestTexture.GetTexture(spec.Url, true))
+                using (var req = UnityWebRequest.Get(spec.Url))
                 {
                     req.SetRequestHeader("Authorization", auth);
                     req.timeout = 15;
                     yield return req.SendWebRequest();
-                    if (req.result == UnityWebRequest.Result.Success) tex = DownloadHandlerTexture.GetContent(req);
+                    if (req.result == UnityWebRequest.Result.Success)
+                    {
+                        byte[] bytes = req.downloadHandler.data;
+                        // Small poster only; a huge answer is refused. markNonReadable frees the CPU copy.
+                        if (bytes != null && bytes.Length > 0 && bytes.Length < 2000000)
+                        {
+                            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                            if (t.LoadImage(bytes, true)) tex = t; else Destroy(t);
+                        }
+                    }
                 }
             }
             _posterPending.Remove(key);
