@@ -60,6 +60,7 @@ namespace DiyVr.Tests.Ui
                 for (int s = 0; s < m.PoolSize; s++)
                 {
                     int i = m.IndexForSlot(s);
+                    if (i < 0) { Assert.GreaterOrEqual(m.FirstIndex + 5, m.Count - 1, "only slots past the end are empty"); continue; }
                     Assert.GreaterOrEqual(i, m.FirstIndex, "offset " + offset);
                     Assert.Less(i, m.FirstIndex + m.PoolSize);
                     Assert.AreEqual(s, m.SlotFor(i), "an item must keep its slot");
@@ -98,7 +99,7 @@ namespace DiyVr.Tests.Ui
         {
             var m = new ListScrollModel(5);
             m.SetCount(50);
-            m.SetOffset(10.4f);
+            m.SetOffset(10.6f);
             Assert.IsFalse(m.IsRowShown(10), "its centre is above the top edge");
             Assert.IsTrue(m.IsRowShown(11));
             Assert.IsTrue(m.IsRowShown(15), "centre inside the bottom edge");

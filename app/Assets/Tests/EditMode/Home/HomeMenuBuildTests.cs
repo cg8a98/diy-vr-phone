@@ -162,11 +162,11 @@ namespace DiyVr.Tests.Home
         public void RecentreMovesTheOpenPanel_InFrontOfTheHead()
         {
             var cam = new GameObject("TestHead");
-            cam.AddComponent<Camera>().tag = "MainCamera";
             try
             {
                 cam.transform.position = new Vector3(0f, 1.5f, 0f);
                 var m = NewMenu();
+                m.head = cam.transform;
                 m.Open();
                 Vector3 first = m.Panel.transform.position;
                 cam.transform.position = new Vector3(5f, 1.5f, 0f);

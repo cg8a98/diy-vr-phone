@@ -24,6 +24,9 @@ namespace DiyVr.Home
 
         public static HomeMenuController Instance { get; private set; }
 
+        /// <summary>The head to place the menu in front of. When null the gaze pointer's object, then the main camera, is used.</summary>
+        public Transform head;
+
         public bool IsOpen { get { return _logic.IsOpen; } }
         public UiPanel Panel { get { return _panel; } }
         public UiList List { get { return _list; } }
@@ -96,13 +99,14 @@ namespace DiyVr.Home
 
         private void PlaceInFront()
         {
-            Transform head = Head();
-            if (head == null) return;
-            _panel.PlaceInFront(head.position, head.forward);
+            Transform h = Head();
+            if (h == null) return;
+            _panel.PlaceInFront(h.position, h.forward);
         }
 
         private Transform Head()
         {
+            if (head != null) return head;
             if (_gaze == null && Time.unscaledTime >= _nextLookup)
             {
                 _nextLookup = Time.unscaledTime + 1f;
