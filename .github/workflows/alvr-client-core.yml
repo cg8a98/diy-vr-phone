@@ -1,0 +1,42 @@
+name: ALVR client core
+
+# Builds libalvr_client_core.so (arm64) from a pinned ALVR commit (see scripts/build-alvr-client-core.sh) and caches it.
+# Not part of the normal build. Run it by hand (Actions > ALVR client core > Run workflow, on main) or by changing the
+# script or this file in a pull request. The main CI build restores the cached library if it exists and builds without it if not.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/alvr-client-core.yml
+      - scripts/build-alvr-client-core.sh
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build libalvr_client_core.so
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache lookup
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: app/Assets/Plugins/Android/libs/arm64-v8a/libalvr_client_core.so
+          key: alvr-client-core-${{ hashFiles('scripts/build-alvr-client-core.sh') }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          ALVR_HEADER_OUT: ${{ github.workspace }}/build/alvr_client_core.h
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          scripts/build-alvr-client-core.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alvr-client-core-arm64
+          path: |
+            app/Assets/Plugins/Android/libs/arm64-v8a/libalvr_client_core.so
+            build/alvr_client_core.h
+          if-no-files-found: warn

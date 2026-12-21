@@ -1,0 +1,20 @@
+{
+    "name": "DiyVr.PcVr",
+    "rootNamespace": "DiyVr.PcVr",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Tracking",
+        "DiyVr.Hands",
+        "DiyVr.Passthrough",
+        "Unity.XR.ARFoundation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
