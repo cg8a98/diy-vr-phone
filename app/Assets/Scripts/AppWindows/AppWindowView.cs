@@ -120,9 +120,15 @@ namespace DiyVr.AppWindows
             return sb.ToString();
         }
 
-        private void OnDestroy()
+        /// <summary>Frees the picture. Called by the manager before the object is destroyed.</summary>
+        public void ReleasePicture()
         {
             if (Source != null) { Source.Release(); Source = null; }
+        }
+
+        private void OnDestroy()
+        {
+            ReleasePicture();
             if (_material != null) { if (Application.isPlaying) Destroy(_material); else DestroyImmediate(_material); }
         }
     }

@@ -147,6 +147,7 @@ namespace DiyVr.AppWindows
             if (_moving == view) _moving = null;
             if (_focused == view) _focused = null;
             _backend.Close(view.Id); // releases the virtual screen; the app on it closes with it
+            view.ReleasePicture();
             view.gameObject.SetActive(false);
             Kill(view.gameObject);
         }
@@ -277,7 +278,8 @@ namespace DiyVr.AppWindows
             var looked = onPicture != null ? onPicture : onBar;
             if (looked != null) { _focused = looked; looked.LastUsed = now; }
 
-            var pad = Gamepad.current;
+            // Another feature owns the controller (scan align, cinema): leave everything to it.
+            var pad = ControllerModal.IsOpen && !_owning ? null : Gamepad.current;
             bool a = pad != null && pad.buttonSouth.isPressed;
             bool aDown = pad != null && pad.buttonSouth.wasPressedThisFrame;
 
@@ -418,6 +420,7 @@ namespace DiyVr.AppWindows
             EndTouch();
             _moving = null;
             Own(false);
+            _pinch.Reset();
         }
 
         private void OnDisable() { Own(false); }
@@ -425,7 +428,7 @@ namespace DiyVr.AppWindows
         private void OnDestroy()
         {
             if (_backend == null) return;
-            foreach (var w in _windows) _backend.Close(w.Id);
+            foreach (var w in _windows) { _backend.Close(w.Id); w.ReleasePicture(); }
             _windows.Clear();
             _backend.UnbindService();
         }

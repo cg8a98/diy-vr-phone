@@ -7,6 +7,7 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.Surface;
@@ -132,7 +133,10 @@ public final class WindowsService extends Binder {
         KeyEvent[] events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(s.toCharArray());
         if (events == null) return Wire.fail(7, "these characters have no key");
         long now = SystemClock.uptimeMillis();
-        for (KeyEvent e : events) input.send(KeyEvent.changeTimeRepeat(e, now, 0), displays[id].displayId);
+        for (KeyEvent e : events) {
+            input.send(new KeyEvent(now, now, e.getAction(), e.getKeyCode(), 0, e.getMetaState(), KeyCharacterMap.VIRTUAL_KEYBOARD,
+                    0, 0, InputDevice.SOURCE_KEYBOARD), displays[id].displayId);
+        }
         return Wire.ok(7, "typed");
     }
 

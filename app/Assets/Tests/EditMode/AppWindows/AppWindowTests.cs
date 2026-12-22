@@ -526,7 +526,7 @@ namespace DiyVr.Tests.AppWindows
                 Assert.AreEqual(DiyVr.Home.HomeMenu.GroupApps, tile.Group);
                 Assert.AreEqual("needs Shizuku", tile.StatusText());
             }
-            finally { DiyVr.Home.HomeMenu.Unregister(AppWindowsBootstrap.TileId); AppWindowsApi.UseHost(null); }
+            finally { DiyVr.Home.HomeMenu.Unregister(AppWindowsBootstrap.TileId); DiyVr.Home.HomeMenu.Unregister(AppWindowsBootstrap.AppsTileId); AppWindowsApi.UseHost(null); }
         }
 
         [Test]
