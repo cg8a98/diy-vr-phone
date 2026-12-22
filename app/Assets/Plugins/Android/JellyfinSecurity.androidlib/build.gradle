@@ -1,0 +1,23 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.diyvr.jellyfin"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    // Own build.gradle: Gradle's default layout would silently ignore the manifest and res/ at the module root.
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            res.srcDirs = ['res']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

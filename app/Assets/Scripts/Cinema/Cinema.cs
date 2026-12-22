@@ -33,6 +33,8 @@ namespace DiyVr.Movies
         public static bool PickLocalFile() { return C != null && C.PickLocalFile(); }
 
         public static CinemaState State { get { return C != null && C.Player != null ? C.Player.State : CinemaState.Idle; } }
+        /// <summary>Changes on every accepted Play or picked local file; 0 before the cinema exists.</summary>
+        public static int PlayId { get { return C != null ? C.PlayId : 0; } }
         public static string Status { get { return C != null ? C.Status : "Cinema: not started"; } }
         public static string Title { get { return C != null ? C.Title : null; } }
         public static double Position { get { return C != null && C.Player != null ? C.Player.PositionSeconds : 0; } }

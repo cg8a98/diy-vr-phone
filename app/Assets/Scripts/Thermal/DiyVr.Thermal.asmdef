@@ -5,7 +5,8 @@
         "DiyVr.Runtime",
         "DiyVr.Debug",
         "DiyVr.Hands",
-        "DiyVr.Hands.Core"
+        "DiyVr.Hands.Core",
+        "DiyVr.Home.Registry"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
