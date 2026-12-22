@@ -25,6 +25,18 @@ public final class Proto {
     public static final int W_CLOSE = 6;
     public static final int W_PROBE = 7; // -> "tasks=N;secure=N"
 
+    // Ticket 6.1, the big screen service.
+    public static final String BIG_DESCRIPTOR = "com.diyvr.appwindows.IBigScreenService";
+    public static final int B_OPEN = 1;       // Surface, IBinder ownerToken
+    public static final int B_START = 2;      // String one package name
+    public static final int B_TOUCH = 3;      // int action, float x, float y
+    public static final int B_BACK = 4;
+    public static final int B_PAD_OPEN = 5;
+    public static final int B_PAD_REPORT = 6; // int buttons, hat, lx, ly, rx, ry, lt, rt (one-way)
+    public static final int B_PAD_CLOSE = 7;
+    public static final int B_CLOSE = 8;
+    public static final int B_PROBE = 9;      // -> "tasks=N;secure=N;pad=N"
+
     public static final int ACTION_DOWN = 0;
     public static final int ACTION_UP = 1;
     public static final int ACTION_MOVE = 2;

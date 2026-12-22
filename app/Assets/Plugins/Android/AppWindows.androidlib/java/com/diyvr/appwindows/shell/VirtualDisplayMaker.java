@@ -39,12 +39,21 @@ final class VirtualDisplayMaker {
 
     /** Tries the full flag set first, then smaller ones. Throws an Exception whose message lists every failed attempt. */
     static VirtualDisplayMaker create(Context shell, String name, int w, int h, int dpi, Surface surface) throws Exception {
+        return create(shell, name, w, h, dpi, surface, 0);
+    }
+
+    /** extra: flags added to the full set only. */
+    static VirtualDisplayMaker create(Context shell, String name, int w, int h, int dpi, Surface surface, int extra) throws Exception {
         int basic = PUBLIC | PRESENTATION | OWN_CONTENT_ONLY | SUPPORTS_TOUCH | ROTATES_WITH_CONTENT | DESTROY_CONTENT_ON_REMOVAL;
         int full = basic;
         if (Build.VERSION.SDK_INT >= 33) full |= TRUSTED | OWN_DISPLAY_GROUP | ALWAYS_UNLOCKED | TOUCH_FEEDBACK_DISABLED;
         if (Build.VERSION.SDK_INT >= 34) full |= OWN_FOCUS | DEVICE_DISPLAY_GROUP;
         int[] sets = full == basic ? new int[] {basic} : new int[] {full, basic};
         String[] names = full == basic ? new String[] {"basic"} : new String[] {"full", "basic"};
+        if (extra != 0 && full != basic) {
+            sets = new int[] {full | extra, full, basic};
+            names = new String[] {"full+", "full", "basic"};
+        }
 
         Constructor<DisplayManager> ctor = DisplayManager.class.getDeclaredConstructor(Context.class);
         ctor.setAccessible(true);
