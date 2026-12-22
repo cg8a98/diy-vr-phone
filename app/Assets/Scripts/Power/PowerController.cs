@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using DiyVr.Experiments.PlaceObjects;
 using DiyVr.Hands;
 using DiyVr.Movies;
@@ -26,6 +27,7 @@ namespace DiyVr.Power
         private readonly StillnessDetector _idle = new StillnessDetector(EcoRules.IdleSeconds, EcoRules.IdleMetres, EcoRules.IdleDegrees);
         private readonly StillnessDetector _still = new StillnessDetector(EcoRules.StillSeconds, EcoRules.StillMetres, EcoRules.StillDegrees);
         private readonly IdleDimmer _dimmer = new IdleDimmer();
+        private readonly WakeGate _wake = new WakeGate();
         private readonly SessionStats _stats = new SessionStats();
         private SessionReportPanel _report;
         private HeadPoseDriver _driver;
@@ -43,6 +45,7 @@ namespace DiyVr.Power
 
         private void OnDestroy()
         {
+            ControllerModal.Release(this);
             _dimmer.Dispose();
             CloseReport();
             if (Instance == this) Instance = null;
@@ -100,6 +103,9 @@ namespace DiyVr.Power
                 _depth.StillInterval = EcoMode.IsOn && still ? EcoRules.StillDepthInterval : 0f;
             }
             _dimmer.Set(idle, _driver != null ? _driver.transform : null);
+            // Taken while dimmed, so whichever script runs first on the waking frame already leaves the press alone.
+            if (_wake.Update(idle, PadHeld())) ControllerModal.Take(this);
+            else ControllerModal.Release(this);
 
             if (now >= _nextSample)
             {
@@ -154,7 +160,7 @@ namespace DiyVr.Power
             if (_planes.requestedDetectionMode != mode) _planes.requestedDetectionMode = mode;
         }
 
-        private static bool AnyInput()
+        private static bool PadHeld()
         {
             Gamepad pad = Gamepad.current;
             if (pad != null)
@@ -166,6 +172,12 @@ namespace DiyVr.Power
                     if (button != null && button.isPressed) return true;
                 }
             }
+            return false;
+        }
+
+        private static bool AnyInput()
+        {
+            if (PadHeld()) return true;
             if (Keyboard.current != null && Keyboard.current.anyKey.isPressed) return true;
             if (Mouse.current != null && Mouse.current.leftButton.isPressed) return true;
             return Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed;

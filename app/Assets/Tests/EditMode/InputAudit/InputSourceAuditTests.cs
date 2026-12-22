@@ -36,7 +36,7 @@ namespace DiyVr.Tests.InputAudit
             { "Experiments/PlaceObjects/PlaceObjectsController.cs", new Reader("ControllerModal.IsOpen", "D-pad DOWN only while nobody owns") },
             { "Experiments/FiveButton/FiveButtonTest.cs", new Reader("ControllerModal.IsOpen", "left stick click only while nobody owns") },
             { "Updater/UpdatePrompt.cs", new Reader("Answerable(", "A/B only when nothing else could want them") },
-            { "Power/PowerController.cs", new Reader("AnyInput", "wakes the screen only; performs no action") },
+            { "Power/PowerController.cs", new Reader("WakeGate", "holds the controller while dimmed, so the waking press does nothing else") },
         };
 
         private static readonly Dictionary<string, Reader> Pinch = new Dictionary<string, Reader>

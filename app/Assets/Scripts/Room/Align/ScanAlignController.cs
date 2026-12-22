@@ -1,3 +1,4 @@
+using DiyVr.Home;
 using System.IO;
 using DiyVr.Core;
 using DiyVr.Passthrough;
@@ -170,7 +171,8 @@ namespace DiyVr.Room
                 ControllerModal.Release(this);
             }
             // D-pad UP held on the keyboard, on an app window or in the cinema chord must not open align mode.
-            if (pad == null || GestureArbiter.Shared.LensToolOpen || UpdatePrompt.IsOpen || ControllerModal.IsOwnedByOther(this))
+            if (pad == null || GestureArbiter.Shared.LensToolOpen || UpdatePrompt.IsOpen || ControllerModal.IsOwnedByOther(this)
+                || (!_aligning && HomeMenu.IsOpen))
             {
                 _hold.Block();
                 _buttons.Block();

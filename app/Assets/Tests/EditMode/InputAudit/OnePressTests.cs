@@ -128,6 +128,17 @@ namespace DiyVr.Tests.InputAudit
         }
 
         [Test]
+        public void WakingPress_OnlyWakes()
+        {
+            var w = new WakeGate();
+            Assert.IsFalse(w.Update(false, true), "awake: buttons work as usual");
+            Assert.IsTrue(w.Update(true, false), "taken as soon as it dims");
+            Assert.IsTrue(w.Update(false, true), "the waking press");
+            Assert.IsTrue(w.Update(false, true), "still held");
+            Assert.IsFalse(w.Update(false, false), "let go: the next press is normal");
+        }
+
+        [Test]
         public void UpdatePrompt_IsLastInLine()
         {
             Assert.IsTrue(UpdatePrompt.Answerable(true, false));
