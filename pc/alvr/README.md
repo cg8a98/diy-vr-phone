@@ -50,7 +50,7 @@ This is new and has **never run on a real phone yet**. Do the first test with th
 ### First test: the SteamVR home room
 1. Install the newest app build on the phone and open it. Put the phone on the 5 GHz or 6 GHz Wi-Fi.
 2. On the PC, open the ALVR Dashboard.
-3. In the headset, open the Home menu (START), Apps group, and choose **PC games (trial)**. The tile says "Looking for your PC".
+3. In the headset, open the Home menu (START), Apps group, and choose **PC games (trial)**. The tile says "Looking for PC".
 4. On the PC, in **Connections**, press **Trust** next to the phone (only needed the first time).
 5. Press **Launch SteamVR** in the Dashboard if SteamVR did not start by itself.
 6. Put the headset on. You first see "Waiting for the picture from the PC...", then the SteamVR home room.
@@ -73,7 +73,7 @@ This is new and has **never run on a real phone yet**. Do the first test with th
 | "switch Foveated encoding off in ALVR" | Step 6 above, then switch the tile off and on. |
 | "Waiting for the picture" for more than 20 seconds | Check SteamVR is running on the PC; switch the tile off and on; restart SteamVR. |
 | Stutter or blocky picture | Lower bitrate to 20 Mbps and resolution to Low; move closer to the router. |
-| "Not available in this build" | Tell me: the streaming library was not packed into that app build. |
+| "Not in this build" | Tell me: the streaming library was not packed into that app build. |
 
 While PC mode is on, the camera view, hand tracking and plane detection are switched off to save heat and battery. They come back when you switch PC mode off or leave the app. Only your head position goes to the PC. Camera pictures, hands and room data never leave the phone.
 

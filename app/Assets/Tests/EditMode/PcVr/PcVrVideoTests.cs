@@ -151,7 +151,7 @@ namespace DiyVr.Tests.PcVr
         [Test]
         public void ShortStatusFollowsThePicture()
         {
-            Assert.AreEqual("Waiting for picture", PcVrMode.ShortFor(PcVrState.Streaming));
+            Assert.AreEqual("Waiting for video", PcVrMode.ShortFor(PcVrState.Streaming));
             Assert.AreEqual("Playing", PcVrMode.ShortFor(PcVrState.Streaming, true));
         }
 

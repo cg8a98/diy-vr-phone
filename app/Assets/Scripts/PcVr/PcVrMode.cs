@@ -28,12 +28,12 @@ namespace DiyVr.PcVr
             switch (s)
             {
                 case PcVrState.Off: return "Off (trial)";
-                case PcVrState.Searching: return "Looking for your PC";
-                case PcVrState.WaitingForApproval: return "Press Trust in ALVR on the PC";
+                case PcVrState.Searching: return "Looking for PC";
+                case PcVrState.WaitingForApproval: return "Press Trust on PC";
                 case PcVrState.Connecting: return "Connecting";
-                case PcVrState.Streaming: return hasPicture ? "Playing" : "Waiting for picture";
-                case PcVrState.Lost: return "Connection lost, retrying";
-                default: return "Not available in this build";
+                case PcVrState.Streaming: return hasPicture ? "Playing" : "Waiting for video";
+                case PcVrState.Lost: return "Connection lost";
+                default: return "Not in this build";
             }
         }
 
