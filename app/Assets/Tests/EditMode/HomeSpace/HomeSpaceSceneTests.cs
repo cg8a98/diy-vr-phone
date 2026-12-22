@@ -5,6 +5,7 @@ using DiyVr.AppWindows;
 using DiyVr.Home;
 using DiyVr.HomeSpaceFeature;
 using DiyVr.Room;
+using DiyVr.Stereo;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -65,6 +66,8 @@ namespace DiyVr.Tests.HomeSpaceFeature
             AppWindows.AppWindows.UseBackend(_backend);
             _head = new GameObject("Head");
             _head.transform.position = new Vector3(0f, 1.5f, 0f);
+            // The window manager looks for the stereo rig to know where the head is (never started in edit mode).
+            _head.AddComponent<StereoRig>();
             _path = Path.Combine(Application.temporaryCachePath, "home-space-" + Guid.NewGuid().ToString("N") + ".json");
             _taken = false;
             _room = null;
