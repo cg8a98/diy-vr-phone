@@ -522,7 +522,7 @@ namespace DiyVr.Tests.AppWindows
                 AppWindowsBootstrap.Register();
                 var tile = DiyVr.Home.HomeMenu.Find(AppWindowsBootstrap.TileId);
                 Assert.IsNotNull(tile);
-                Assert.AreEqual("Phone app window (trial)", tile.Title);
+                Assert.AreEqual("Phone app window trial", tile.Title);
                 Assert.AreEqual(DiyVr.Home.HomeMenu.GroupApps, tile.Group);
                 Assert.AreEqual("needs Shizuku", tile.StatusText());
             }

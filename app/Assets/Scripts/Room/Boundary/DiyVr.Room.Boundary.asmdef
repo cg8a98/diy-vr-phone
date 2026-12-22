@@ -3,7 +3,8 @@
     "rootNamespace": "DiyVr.Room",
     "references": [
         "DiyVr.Runtime",
-        "DiyVr.Room.ScanLoad"
+        "DiyVr.Room.ScanLoad",
+        "DiyVr.Home.Registry"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,0 +1,33 @@
+{
+    "name": "DiyVr.Tests.EditMode.HomeTiles",
+    "rootNamespace": "DiyVr.Tests.HomeTiles",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Home",
+        "DiyVr.Home.Registry",
+        "DiyVr.Ui",
+        "DiyVr.Room.Boundary",
+        "DiyVr.Room.Depth",
+        "DiyVr.Room.Reskin",
+        "DiyVr.Notifications",
+        "DiyVr.Thermal",
+        "DiyVr.AppWindows",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

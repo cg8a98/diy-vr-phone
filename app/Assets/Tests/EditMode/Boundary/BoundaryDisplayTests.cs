@@ -163,6 +163,15 @@ namespace DiyVr.Tests
             Assert.AreEqual(ScanColliders.Layer, RoomBoundary.ColliderLayer);
             StringAssert.StartsWith("Boundary", RoomBoundary.Status);
             bool before = RoomBoundary.IsOn;
+            RoomBoundary.SetOn(false);
+            RoomBoundary.ReloadSettings();
+            Assert.IsFalse(RoomBoundary.IsOn, "the switch is remembered");
+            Assert.AreEqual("OFF, no wall", RoomBoundary.TileStatus);
+            PlayerPrefs.DeleteKey("diyvr.boundary.on");
+            RoomBoundary.ReloadSettings();
+            Assert.IsTrue(RoomBoundary.IsOn, "default on");
+            StringAssert.StartsWith("On", RoomBoundary.TileStatus);
+            RoomBoundary.SetOn(before);
             Assert.AreNotEqual(before, RoomBoundary.Toggle());
             RoomBoundary.SetOn(before);
         }

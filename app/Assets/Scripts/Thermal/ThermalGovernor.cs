@@ -54,6 +54,24 @@ namespace DiyVr.Thermal
         /// <summary>Short text such as "Heat: step 2, hands 15/s, picture 85%".</summary>
         public static string Status { get { return _status; } }
 
+        private static readonly string[] StepTexts = { "On", "On, step 1 of 4", "On, step 2 of 4", "On, step 3 of 4", "On, step 4 of 4" };
+
+        /// <summary>A few words for the home menu tile.</summary>
+        public static string ShortStatus
+        {
+            get { return BuildShortStatus(IsOn, _status == NoSensorStatus, Level); }
+        }
+
+        /// <summary>Pure so it can be tested.</summary>
+        public static string BuildShortStatus(bool on, bool noSensor, int level)
+        {
+            if (!on) return "Off";
+            if (noSensor) return "On, no sensor";
+            return StepTexts[Mathf.Clamp(level, 0, StepTexts.Length - 1)];
+        }
+
+        private const string NoSensorStatus = "Heat: no sensor, staying at step 0";
+
         /// <summary>"headroom 0.88" or "headroom n/a" (the forecast; 1.0 is Android's Severe threshold).</summary>
         public static string HeadroomText { get { return _headroomText; } }
 
@@ -88,7 +106,12 @@ namespace DiyVr.Thermal
         {
             if (IsOn == on) return;
             _on = on;
-            try { PlayerPrefs.SetInt(PrefKey, on ? 1 : 0); } catch (Exception) { }
+            try
+            {
+                PlayerPrefs.SetInt(PrefKey, on ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            catch (Exception) { }
             if (!on) Logic.Reset();
             RebuildText();
             Raise();
@@ -178,7 +201,7 @@ namespace DiyVr.Thermal
             }
             else if (!Logic.HasAnySensor && _lastStatus < 0)
             {
-                _status = "Heat: no sensor, staying at step 0";
+                _status = NoSensorStatus;
             }
             else
             {
