@@ -251,6 +251,7 @@ namespace DiyVr.Room
             _scan.Refresh();
             FillHands(now);
             _logic.Process(_depthGrid, useConf ? _confGrid : null, model, cam.position, cam.rotation, _scan, _handSet);
+            DepthTap.Publish(_depthGrid, useConf ? _confGrid : null, model, cam.position, cam.rotation);
             SetStatus(_scan.HasScan ? "Depth warnings: on" : "Depth warnings: on (no room scan, close range only)");
             AutoPeek();
         }

@@ -1,0 +1,27 @@
+{
+    "name": "DiyVr.Room.Accuracy",
+    "rootNamespace": "DiyVr.Room",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Ui",
+        "DiyVr.Interaction",
+        "DiyVr.Home.Registry",
+        "DiyVr.Room.Boundary",
+        "DiyVr.Room.Align",
+        "DiyVr.Room.RoomFrame",
+        "DiyVr.Room.ScanLoad",
+        "DiyVr.Room.Depth",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
