@@ -26,10 +26,18 @@ namespace DiyVr.Stereo
         [Tooltip("How far the lens centre sits above the screen centre.")]
         public float lensCenterYOffset = 0f;
 
+        public const float DefaultK1 = 0.441f, DefaultK2 = 0.156f;
+        public const int OldDirection = 0, CardboardDirection = 1;
+
         [Header("Lens")]
         [Tooltip("Radial distortion r' = r (1 + k1 r^2 + k2 r^4). Cardboard v1 default 0.441, 0.156.")]
-        public float k1 = 0.441f;
-        public float k2 = 0.156f;
+        public float k1 = DefaultK1;
+        public float k2 = DefaultK2;
+        [Tooltip("1 = Cardboard's direction (correct). 0 = the direction used before ticket 1.25, kept for profiles tuned against it.")]
+        public int lensDirection = CardboardDirection;
+        [Tooltip("k1 and k2 of the direction that is not in use; SetLensDirection swaps them in.")]
+        public float otherK1 = DefaultK1;
+        public float otherK2 = DefaultK2;
         [Tooltip("Largest allowed half field of view per side, degrees.")]
         [Range(20f, 80f)] public float maxHalfFovDegrees = 60f;
 
@@ -51,13 +59,38 @@ namespace DiyVr.Stereo
                 LensCenterYOffset = lensCenterYOffset,
                 K1 = k1,
                 K2 = k2,
+                ReversedLens = lensDirection == OldDirection,
                 MaxHalfFovRadians = maxHalfFovDegrees * Mathf.Deg2Rad
             };
         }
 
         public string ToJson() { return JsonUtility.ToJson(this, true); }
 
-        public void FromJson(string json) { JsonUtility.FromJsonOverwrite(json, this); }
+        /// <summary>
+        /// Loads saved values. A file from before ticket 1.25 has no direction: with the default k1 and k2 it gets the
+        /// correct one; hand-tuned numbers were matched to the old picture, so those profiles keep the old one.
+        /// </summary>
+        public void FromJson(string json)
+        {
+            JsonUtility.FromJsonOverwrite(json, this);
+            if (json.IndexOf("\"lensDirection\"", StringComparison.Ordinal) >= 0) return;
+            bool untouched = Mathf.Abs(k1 - DefaultK1) < 1e-4f && Mathf.Abs(k2 - DefaultK2) < 1e-4f;
+            lensDirection = untouched ? CardboardDirection : OldDirection;
+            otherK1 = DefaultK1;
+            otherK2 = DefaultK2;
+        }
+
+        /// <summary>Switches direction. Each direction keeps its own k1 and k2, so switching back restores them.</summary>
+        public void SetLensDirection(int direction)
+        {
+            if (direction == lensDirection) return;
+            float a = k1, b = k2;
+            k1 = otherK1;
+            k2 = otherK2;
+            otherK1 = a;
+            otherK2 = b;
+            lensDirection = direction;
+        }
 
         public static LensProfile CreateDefault() { return CreateInstance<LensProfile>(); }
     }
@@ -67,5 +100,7 @@ namespace DiyVr.Stereo
     public struct StereoParams
     {
         public double ScreenWidth, ScreenHeight, Ipd, LensSpacing, ScreenToLens, LensCenterYOffset, K1, K2, MaxHalfFovRadians;
+        /// <summary>True only for profiles kept on the direction used before ticket 1.25.</summary>
+        public bool ReversedLens;
     }
 }

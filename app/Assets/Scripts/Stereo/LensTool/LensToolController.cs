@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using DiyVr.Core;
+using DiyVr.Home;
 using DiyVr.Stereo;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -50,6 +51,14 @@ namespace DiyVr.Stereo.LensTool
         public int SelectedRow { get { return _row; } }
         public LensProfile Working { get { return _working; } }
 
+        public const string DirectionTileId = "tools.lenscorrection";
+
+        /// <summary>"new" (Cardboard's direction) or "old" (before ticket 1.25).</summary>
+        public string DirectionLabel
+        {
+            get { return _working == null ? "n/a" : _working.lensDirection == LensProfile.OldDirection ? "old" : "new"; }
+        }
+
         /// <summary>Adds the tool to any scene that has a StereoRig, so no scene editing is needed.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoInstall()
@@ -57,6 +66,14 @@ namespace DiyVr.Stereo.LensTool
             var r = FindFirstObjectByType<StereoRig>();
             if (r != null && FindFirstObjectByType<LensToolController>() == null)
                 r.gameObject.AddComponent<LensToolController>().rig = r;
+            var tool = FindFirstObjectByType<LensToolController>();
+            if (tool != null) tool.RegisterDirectionTile();
+        }
+
+        public void RegisterDirectionTile()
+        {
+            HomeMenu.Register(DirectionTileId, "Lens correction", HomeMenu.GroupTools, 15,
+                () => DirectionLabel, ToggleDirection);
         }
 
         private void Start()
@@ -64,14 +81,20 @@ namespace DiyVr.Stereo.LensTool
             if (rig == null) rig = FindFirstObjectByType<StereoRig>();
             if (rig == null) { enabled = false; return; }
 
-            _store = new LensProfileStore(new PhysicalFileStore(), Path.Combine(Application.persistentDataPath, LensProfileStore.FolderName));
+            Load(new LensProfileStore(new PhysicalFileStore(), Path.Combine(Application.persistentDataPath, LensProfileStore.FolderName)));
+            if (startOpen) Open();
+        }
+
+        /// <summary>Loads the last used profile from the store and applies it to the rig.</summary>
+        public void Load(LensProfileStore store)
+        {
+            _store = store;
             _working = Instantiate(rig.ActiveProfile);
             try { _profileName = _store.LoadStartup(_working); }
             catch (System.Exception e) { _profileName = LensProfileStore.DefaultName; Debug.LogWarning("Lens profile storage unavailable: " + e.Message); }
             rig.ApplyProfile(_working);
             _gestures = new GestureRecognizer(Screen.width, Screen.height);
             RefreshNames();
-            if (startOpen) Open();
         }
 
         private void OnDestroy()
@@ -172,6 +195,33 @@ namespace DiyVr.Stereo.LensTool
             UpdateText();
         }
 
+        /// <summary>
+        /// Switches the lens correction between new and old, live, and saves that choice in the current profile.
+        /// Other unsaved changes stay unsaved.
+        /// </summary>
+        public void ToggleDirection()
+        {
+            if (_working == null) return;
+            _working.SetLensDirection(_working.lensDirection == LensProfile.OldDirection
+                ? LensProfile.CardboardDirection : LensProfile.OldDirection);
+            LensParameters.ClampAll(_working);
+            rig.Rebuild();
+            var saved = LensProfile.CreateDefault();
+            try
+            {
+                if (_store.TryLoad(_profileName, saved)) saved.SetLensDirection(_working.lensDirection);
+                else saved.FromJson(_working.ToJson());
+                _store.Save(_profileName, saved);
+                _store.SetLastUsed(_profileName);
+                SetStatus("Lens correction: " + DirectionLabel);
+            }
+            catch (System.Exception e) { SetStatus("Save failed: " + e.Message); }
+            finally
+            {
+                if (Application.isPlaying) Destroy(saved); else DestroyImmediate(saved);
+            }
+        }
+
         /// <summary>Saves under the current profile name, or as a new "headset-N" copy when the chooser sits on "+ new copy".</summary>
         public void Save()
         {
@@ -236,6 +286,7 @@ namespace DiyVr.Stereo.LensTool
             if (_text == null) return;
             var sb = new StringBuilder();
             sb.AppendLine("LENS TUNING" + (_dirty ? "   (unsaved)" : ""));
+            sb.AppendLine("Lens correction: " + DirectionLabel);
             for (int r = 0; r < RowCount; r++)
             {
                 string label, value;

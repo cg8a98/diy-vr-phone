@@ -1,3 +1,4 @@
+using DiyVr.Home;
 using System.Collections.Generic;
 using DiyVr.Stereo;
 using DiyVr.Stereo.LensTool;
@@ -420,6 +421,50 @@ namespace DiyVr.Tests
             g.Update(F(0f, 2, 800, 700));
             Assert.AreEqual(GestureKind.None, g.Update(F(0.1f, 2, 800, 1400)));
             Assert.AreEqual(GestureKind.None, g.Update(F(1.5f, 2, 800, 1400)));
+        }
+    }
+
+    public class LensDirectionToggleTests
+    {
+        private const string Dir = "/profiles";
+
+        [Test]
+        public void Tile_SwitchesTheRigLive_SavesTheChoice_AndRestoresHandTunedNumbers()
+        {
+            var fs = new MemoryFileStore();
+            fs.Files[Dir + "/mine.json"] = "{\"k1\":0.3,\"k2\":0.2,\"ipd\":0.064,\"lensSpacing\":0.064}";
+            var store = new LensProfileStore(fs, Dir);
+            store.SetLastUsed("mine");
+            var go = new GameObject("rig");
+            try
+            {
+                var rig = go.AddComponent<StereoRig>();
+                var tool = go.AddComponent<LensToolController>();
+                tool.rig = rig;
+                tool.Load(store);
+                tool.RegisterDirectionTile();
+                var tile = HomeMenu.Find(LensToolController.DirectionTileId);
+                Assert.AreEqual("old", tile.StatusText()); // tuned by hand before the fix
+                Assert.IsTrue(rig.ActiveProfile.ToParams().ReversedLens);
+                float oldTop = rig.LeftEye.projectionMatrix[1, 1];
+
+                tile.Select();
+                Assert.AreEqual("new", tile.StatusText());
+                Assert.AreEqual(LensProfile.DefaultK1, rig.ActiveProfile.k1, 1e-6f);
+                Assert.Less(rig.LeftEye.projectionMatrix[1, 1], oldTop); // wider view
+                StringAssert.Contains("\"lensDirection\": 1", fs.Files[Dir + "/mine.json"]);
+
+                tile.Select();
+                Assert.AreEqual("old", tile.StatusText());
+                Assert.AreEqual(0.3f, rig.ActiveProfile.k1, 1e-6f);
+                Assert.AreEqual(0.2f, rig.ActiveProfile.k2, 1e-6f);
+                Assert.AreEqual(0.064f, rig.ActiveProfile.ipd, 1e-6f);
+            }
+            finally
+            {
+                HomeMenu.Unregister(LensToolController.DirectionTileId);
+                Object.DestroyImmediate(go);
+            }
         }
     }
 }

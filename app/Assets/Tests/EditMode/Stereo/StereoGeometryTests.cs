@@ -47,21 +47,41 @@ namespace DiyVr.Tests
         }
 
         [Test]
-        public void WithLens_VerticalTanMatchesKnownInverse()
+        public void WithLens_EdgeTanIsDistortOfTheScreenPoint()
         {
-            // Cardboard v1 lens. d = 0.05, screen height 0.056 -> top edge 0.028 m -> s = 0.56.
-            // Distort(0.5) = 0.56 (see CardboardDistortionTests) so the visible tan is exactly 0.5.
+            // Cardboard: a screen point at radius s (in screen-to-lens units) is seen at tan = Distort(s).
+            // d = 0.05, screen height 0.05 -> top edge 0.025 m -> s = 0.5 -> seen at 0.56 (see CardboardDistortionTests).
             var p = Plain();
             p.ScreenToLens = 0.05;
-            p.ScreenHeight = 0.056;
+            p.ScreenHeight = 0.05;
             p.K1 = 0.441;
             p.K2 = 0.156;
             var g = StereoGeometry.ComputeEye(p, EyeSide.Left);
-            Assert.AreEqual(0.5, g.TanTop, 1e-9);
-            Assert.AreEqual(-0.5, g.TanBottom, 1e-9);
-            // Horizontal edges: 0.03 / 0.05 = 0.6 -> tan is the r with Distort(r) = 0.6.
-            Assert.AreEqual(0.6, CardboardDistortion.Distort(g.TanRight, p.K1, p.K2), 1e-9);
-            Assert.Less(g.TanRight, 0.6); // the lens magnifies, so less than the plain angle is needed
+            Assert.AreEqual(0.56, g.TanTop, 1e-9);
+            Assert.AreEqual(-0.56, g.TanBottom, 1e-9);
+            // Horizontal edges: s = 0.03 / 0.05 = 0.6 -> 0.6 * (1 + 0.441 * 0.36 + 0.156 * 0.1296) = 0.707385...
+            Assert.AreEqual(0.7073856, g.TanRight, 1e-6); // the lens magnifies: more than the plain angle
+
+            p.ReversedLens = true; // the direction before ticket 1.25, kept for hand-tuned profiles
+            Assert.Less(StereoGeometry.ComputeEye(p, EyeSide.Left).TanRight, 0.6);
+        }
+
+        [Test]
+        public void DefaultProfile_HasCardboardsFieldOfView()
+        {
+            // S23 Ultra, Cardboard v1 lens: outer 46.25 mm and top 36.45 mm from the lens centre, 42 mm away.
+            var profile = LensProfile.CreateDefault();
+            try
+            {
+                var g = StereoGeometry.ComputeEye(profile.ToParams(), EyeSide.Left);
+                Assert.AreEqual(60.0, g.FovLeftDeg, 0.01); // clamped
+                Assert.AreEqual(44.8, g.FovRightDeg, 0.3);
+                Assert.AreEqual(51.0, g.FovUpDeg, 0.3);
+                Assert.AreEqual(51.0, g.FovDownDeg, 0.3);
+                // Past the clamp the screen reads outside the texture, which the shader draws black.
+                Assert.Less(StereoGeometry.ScreenToTextureUV(g, g.RelLeft, 0).x, 0f);
+            }
+            finally { Object.DestroyImmediate(profile); }
         }
 
         [Test]

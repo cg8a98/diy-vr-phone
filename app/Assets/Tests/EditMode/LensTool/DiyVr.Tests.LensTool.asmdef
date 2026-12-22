@@ -4,6 +4,7 @@
     "references": [
         "DiyVr.Runtime",
         "DiyVr.LensTool",
+        "DiyVr.Home.Registry",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

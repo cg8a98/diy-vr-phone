@@ -133,7 +133,7 @@ MonoBehaviour:
   unlitShader: {fileID: 4800000, guid: 472132faedfe8e0fa48aa3c2b34bc486, type: 3}
   head: {fileID: 101}
   gridDistance: 2.5
-  gridHeight: 3
+  gridHeight: 6
   cubeDistance: 1
   cubeSize: 0.2
 --- !u!1660057539 &9223372036854775807
