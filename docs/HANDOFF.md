@@ -51,7 +51,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 - An uncaught exception on a Java background thread kills the whole app: use `SafeTask`. `scripts/test-shell-java.sh` tests the plain Java parts.
 - Merges in quick succession: only the newest waiting main build runs, so not every merge gets its own release.
 - Unity can't be opened in the cloud container; CI (GameCI) is the compiler, 20-30 minutes per run. Every new file needs a .meta.
-- `il2cpp` can crash with "Segmentation fault" (exit code 139) without any compiler error. Re-run the failed job once before looking for a cause.
+- `il2cpp` can crash with "Segmentation fault" (exit code 139) and Gradle can fail to download. The APK job tries twice by itself and leaves a warning; if both attempts fail, look for a real cause.
 - GitHub GraphQL is blocked: use `gh api` REST. CI artifact downloads and remote branch deletion are blocked.
 - An .androidlib with its own build.gradle must set sourceSets (manifest, res, java) or its files are ignored.
 - `*.png` is LFS-tracked and the LFS verify call fails from the container; make textures in code.
