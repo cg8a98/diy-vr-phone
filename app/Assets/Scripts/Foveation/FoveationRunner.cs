@@ -23,6 +23,8 @@ namespace DiyVr.Foveation
         private FoveationLevel _applied = FoveationLevel.Off;
         private FoveationParams _sentLeft, _sentRight;
         private bool _enabledOnTextures, _resend, _timing, _working;
+        private GazeBlend _gaze;
+        private string _line = string.Empty;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
