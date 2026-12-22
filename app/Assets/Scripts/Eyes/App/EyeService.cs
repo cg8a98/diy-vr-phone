@@ -19,11 +19,15 @@ namespace DiyVr.Eyes.App
     public struct EyeConditions
     {
         public int HeatStep;
-        public bool PcMode, FilmPlaying;
+        public bool PcMode;
+        /// <summary>A film, or a PC game on the big screen.</summary>
+        public bool FilmPlaying;
 
         public static EyeConditions Now() => new EyeConditions
         {
-            HeatStep = ThermalGovernor.Level, PcMode = PcVrMode.IsOn, FilmPlaying = Cinema.PlaybackActive,
+            HeatStep = ThermalGovernor.Level, PcMode = PcVrMode.IsOn,
+            // A PC game on the big screen needs the phone as much as a film does; the pointer is still used there.
+            FilmPlaying = Cinema.PlaybackActive || PcPicture.Shown,
         };
     }
 

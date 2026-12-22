@@ -4,7 +4,8 @@ namespace DiyVr.Eyes.App
 
     /// <summary>
     /// When eye tracking may use power. PC game mode: paused (the streamed game takes no eye input and needs the phone
-    /// for the video). Heat step 2 and up, or a film playing: 30 pictures a second. Last heat step: paused.
+    /// for the video). Heat step 2 and up, a film playing or a PC game
+    /// on the big screen: 30 pictures a second. Last heat step: paused.
     /// </summary>
     public static class EyePolicy
     {

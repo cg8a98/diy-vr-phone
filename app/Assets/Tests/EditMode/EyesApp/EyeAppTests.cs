@@ -27,6 +27,22 @@ namespace DiyVr.Tests.EyesApp
         }
 
         [Test]
+        public void APcGameOnTheBigScreen_SlowsButDoesNotPause()
+        {
+            bool before = PcPicture.Shown;
+            try
+            {
+                PcPicture.Shown = true;
+                var c = EyeConditions.Now();
+                Assert.IsTrue(c.FilmPlaying);
+                Assert.IsFalse(c.PcMode);
+                EyePolicy.Decide(true, 0, c.PcMode, c.FilmPlaying, out var rate);
+                Assert.AreEqual(EyePolicy.SlowRate, rate);
+            }
+            finally { PcPicture.Shown = before; }
+        }
+
+        [Test]
         public void AnEstimateThatWasNeverMade_IsLost()
         {
             Assert.IsFalse(GazeSample.Usable(default));
