@@ -66,7 +66,7 @@ namespace DiyVr.Tests.Jellyfin
             var ui = _root.GetComponent<JellyfinUi>();
             ui.BuildPanels();
             _root.GetComponent<CinemaControls>().Build();
-            foreach (var panel in new[] { ui.ConnectPanel, ui.CodePanel, ui.BrowsePanel, ui.ItemPanel, _root.GetComponent<CinemaControls>().Panel })
+            foreach (var panel in new[] { ui.ConnectPanel, ui.CodePanel, ui.BrowsePanel, ui.ItemPanel, _root.GetComponent<CinemaControls>().Panel, _root.GetComponent<CinemaControls>().PicturePanel })
             {
                 Assert.IsNotNull(panel);
                 Assert.IsFalse(panel.IsShown, panel.Title + " starts hidden");
@@ -110,9 +110,61 @@ namespace DiyVr.Tests.Jellyfin
             c.Build();
             var names = new System.Collections.Generic.List<string>();
             foreach (var e in c.Panel.Elements) names.Add(e.name);
+            foreach (var e in c.PicturePanel.Elements) names.Add(e.name);
             string all = string.Join("|", names);
-            foreach (string need in new[] { "-30 s", "-10 s", "+10 s", "+30 s", "Recentre", "Stop", "Close", "Smaller", "Bigger", "Closer", "Farther", "Swap eyes", "Sound", "Subtitles" })
+            foreach (string need in new[] { "-30 s", "-10 s", "+10 s", "+30 s", "Recentre", "Stop", "Close", "Smaller", "Bigger", "Closer", "Farther", "Swap eyes", "Sound", "Subtitles", "Picture...", "Back" })
                 StringAssert.Contains(need, all);
+        }
+
+        [Test]
+        public void Controls_FitASeatedPerson_SmallCloseAndTilted()
+        {
+            _root = JellyfinBootstrap.Install(_dir);
+            var c = _root.GetComponent<CinemaControls>();
+            c.Build();
+            foreach (var panel in new[] { c.Panel, c.PicturePanel })
+            {
+                float world = ControlsLogic.WorldHeight(panel.Height);
+                Assert.LessOrEqual(world, ControlsLogic.MaxHeight, panel.Title + " is too tall");
+                Assert.LessOrEqual(ControlsLogic.BottomDrop(panel.Height), ControlsLogic.MaxBottomDrop, panel.Title + " reaches too far down");
+                Assert.AreEqual(ControlsLogic.RootScale, panel.transform.localScale.x, 1e-4f);
+
+                // where it really hangs for a head at the origin looking along +Z
+                Vector3 pos; Quaternion rot;
+                CinemaControls.PlacementFor(panel, Vector3.zero, Vector3.forward, out pos, out rot);
+                Vector3 bottom = pos + rot * (Vector3.down * world);
+                Assert.GreaterOrEqual(bottom.y, -ControlsLogic.MaxBottomDrop, panel.Title + " lower edge");
+                Assert.Less(pos.y, 0f, "the whole panel hangs below eye level");
+                Vector3 normalToEye = rot * Vector3.back; // the face looks along -Z
+                Assert.Greater(normalToEye.y, 0.2f, "tilted up towards the eyes");
+                Assert.Greater(Vector3.Dot(normalToEye, (Vector3.zero - (pos + rot * (Vector3.down * world * 0.5f))).normalized), 0.95f, "faces the eyes");
+
+                // every button is a big enough target (degrees as seen from the panel's distance)
+                float degrees = Mathf.Atan2(UiTheme.RowHeight * ControlsLogic.RootScale, ControlsLogic.Distance) * Mathf.Rad2Deg;
+                Assert.GreaterOrEqual(degrees, 3f);
+            }
+        }
+
+        [Test]
+        public void ItemPoster_StaysVisible_WhenTheDetailsArrive()
+        {
+            _root = JellyfinBootstrap.Install(_dir);
+            var ui = _root.GetComponent<JellyfinUi>();
+            ui.BuildPanels();
+            var tex = new Texture2D(2, 2);
+            try
+            {
+                var item = new ItemDto { Id = "x", Name = "Film", Type = "Movie" };
+                ui.HidePoster();
+                ui.FillItem(item, false);          // item opened: brief data
+                ui.ApplyPoster(tex);               // the poster is quick (cached)
+                Assert.IsTrue(ui.PosterVisible);
+                ui.FillItem(item, true);           // the details arrive afterwards
+                Assert.IsTrue(ui.PosterVisible, "details must not hide the poster");
+                ui.HidePoster();                   // a new item is opened
+                Assert.IsFalse(ui.PosterVisible);
+            }
+            finally { Object.DestroyImmediate(tex); }
         }
     }
 }

@@ -513,6 +513,7 @@ namespace DiyVr.Jellyfin
             int req = ++_itemRequest;
             _item = brief;
             _choices = new TrackChoices();
+            HidePoster(); // only a new item hides it: the details arriving later must not
             FillItem(brief, false);
             Activate(ItemPanel);
             _svc.Send(_svc.Api.ItemDetail(brief.Id), r =>
@@ -528,14 +529,24 @@ namespace DiyVr.Jellyfin
                 _svc.GetPoster(brief, tex =>
                 {
                     if (req != _itemRequest || tex == null || _poster == null) return;
-                    _posterMat.mainTexture = tex;
-                    _poster.enabled = true;
+                    ApplyPoster(tex);
                 });
         }
 
-        private void FillItem(ItemDto it, bool detailed)
+        public bool PosterVisible { get { return _poster != null && _poster.enabled; } }
+
+        public void HidePoster() { if (_poster != null) _poster.enabled = false; }
+
+        public void ApplyPoster(Texture2D tex)
         {
-            if (_poster != null) _poster.enabled = false;
+            if (_poster == null || tex == null) return;
+            _posterMat.mainTexture = tex;
+            _poster.enabled = true;
+        }
+
+        /// <summary>Fills the item page texts. Leaves the poster alone.</summary>
+        public void FillItem(ItemDto it, bool detailed)
+        {
             _itemTitle.Text = it.Type == "Episode" && !string.IsNullOrEmpty(it.SeriesName) ? it.SeriesName : it.Name;
             string facts = JfText.Facts(it);
             if (it.Type == "Episode") facts = (it.ParentIndexNumber > 0 ? "S" + it.ParentIndexNumber + " " : string.Empty) + (it.IndexNumber > 0 ? "E" + it.IndexNumber + "  " : string.Empty) + it.Name + (facts.Length > 0 ? "  -  " + facts : string.Empty);

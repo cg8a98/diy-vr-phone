@@ -114,23 +114,33 @@ namespace DiyVr.Jellyfin
 
         private double _lastSent;
         private bool _armed;
+        private int _playId;
 
         /// <summary>A new film is being opened.</summary>
-        public void Begin()
+        public void Begin(int playId = 0)
         {
+            _playId = playId;
             Started = false; Stopped = false; LastPaused = false; LastPosition = 0; EndedNaturally = false;
             _armed = true;
         }
 
-        public ReportKind Update(double now, CinemaState state, double position)
+        public ReportKind Update(double now, CinemaState state, double position) { return Update(now, state, position, _playId); }
+
+        /// <summary>
+        /// <paramref name="playId"/> is the cinema's current play number. When it is not the number this film started with, another
+        /// video (a local file, another film) replaced ours: the film is finished here with the LAST position it had, and nothing
+        /// the new video does is ever reported as ours.
+        /// </summary>
+        public ReportKind Update(double now, CinemaState state, double position, int playId)
         {
             if (!_armed || Stopped) return ReportKind.None;
+            if (playId != _playId) return Finish();
             bool active = state == CinemaState.Playing || state == CinemaState.Paused;
             if (active && position >= 0) LastPosition = position;
 
             if (!Started)
             {
-                if (!active) return state == CinemaState.Error ? Finish() : ReportKind.None;
+                if (!active) return state == CinemaState.Error || state == CinemaState.Idle ? Finish() : ReportKind.None;
                 Started = true;
                 LastPaused = state == CinemaState.Paused;
                 _lastSent = now;

@@ -364,6 +364,59 @@ namespace DiyVr.Tests.Jellyfin
             Assert.AreEqual(ReportKind.None, r.Update(2, CinemaState.Playing, 0));
         }
 
+        // ---- another video replaces ours -----------------------------------------------------------------------------
+
+        [Test]
+        public void Replaced_ByLocalFile_StopsWithTheFilmsLastPosition_AndNothingAfter()
+        {
+            var r = new ProgressReporter();
+            r.Begin(5);
+            Assert.AreEqual(ReportKind.Start, r.Update(0, CinemaState.Playing, 0, 5));
+            r.Update(3, CinemaState.Playing, 1830, 5);
+            // a local file starts: the cinema's play number goes to 6 and its position is tiny
+            Assert.AreEqual(ReportKind.Stop, r.Update(4, CinemaState.Buffering, 0, 6));
+            Assert.AreEqual(1830.0, r.LastPosition, 0.001, "the stop carries the film's own position");
+            Assert.IsFalse(r.EndedNaturally);
+            Assert.AreEqual(ReportKind.None, r.Update(5, CinemaState.Playing, 2, 6));
+            Assert.AreEqual(ReportKind.None, r.Update(30, CinemaState.Playing, 27, 6), "no progress of the local file is ever sent");
+            Assert.AreEqual(1830.0, r.LastPosition, 0.001);
+            Assert.AreEqual(ReportKind.None, r.Close());
+        }
+
+        [Test]
+        public void StoppedBeforeStart_ThenLocalFile_SendsNothing()
+        {
+            var r = new ProgressReporter();
+            r.Begin(5);
+            Assert.AreEqual(ReportKind.None, r.Update(0, CinemaState.Buffering, 0, 5));
+            Assert.AreEqual(ReportKind.None, r.Update(1, CinemaState.Idle, 0, 5), "stopped before it played");
+            Assert.IsTrue(r.Stopped);
+            Assert.AreEqual(ReportKind.None, r.Update(2, CinemaState.Playing, 0, 6));
+            Assert.AreEqual(ReportKind.None, r.Update(20, CinemaState.Playing, 18, 6));
+
+            var q = new ProgressReporter();
+            q.Begin(5);
+            Assert.AreEqual(ReportKind.None, q.Update(0, CinemaState.Buffering, 0, 5));
+            Assert.AreEqual(ReportKind.None, q.Update(1, CinemaState.Playing, 0, 6), "replaced before ours started");
+            Assert.IsTrue(q.Stopped);
+        }
+
+        [Test]
+        public void Replaced_ByAnotherJellyfinFilm_OldStopsNewStartsClean()
+        {
+            var r = new ProgressReporter();
+            r.Begin(5);
+            r.Update(0, CinemaState.Playing, 0, 5);
+            r.Update(2, CinemaState.Playing, 700, 5);
+            Assert.AreEqual(ReportKind.Stop, r.Close(), "the new Play ends the old film first");
+            Assert.AreEqual(700.0, r.LastPosition, 0.001);
+            r.Begin(6);
+            Assert.AreEqual(ReportKind.Start, r.Update(3, CinemaState.Playing, 0, 6));
+            Assert.AreEqual(ReportKind.None, r.Update(4, CinemaState.Playing, 1, 6));
+            Assert.AreEqual(0.0, r.LastPosition, 1.0, "the old position is gone");
+            Assert.AreEqual(ReportKind.Stop, r.Update(5, CinemaState.Playing, 1, 7), "a third video replaces the second");
+        }
+
         // ---- device profile and playback plan -----------------------------------------------------------------------
 
         [Test]

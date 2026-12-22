@@ -13,6 +13,22 @@ namespace DiyVr.Jellyfin
         public const float DistanceStep = 0.5f, SizeStep = 0.5f;
         public const int SliderMax = 1000;
 
+        // Where the panel sits: a seated person looks down at it, so it is small, close and tilted to face the eyes.
+        public const float Distance = 1.5f;
+        public const float CentreDrop = 0.66f;     // metres below eye level (about 24 degrees at 1.5 m)
+        public const float RootScale = 0.75f;      // the kit's rows are made for 2 m; at 1.5 m x 0.75 they look the same size
+        public const float MaxHeight = 0.95f;
+        public const float MaxBottomDrop = 1.1f;   // the lower edge is never lower than this below the eye
+
+        /// <summary>Height in the world of a kit panel of <paramref name="kitHeight"/> after scaling.</summary>
+        public static float WorldHeight(float kitHeight) { return kitHeight * RootScale; }
+
+        /// <summary>How far below the eye the lower edge ends up.</summary>
+        public static float BottomDrop(float kitHeight) { return CentreDrop + WorldHeight(kitHeight) * 0.5f; }
+
+        /// <summary>Pitch (degrees) that makes the panel face the eyes from where it hangs.</summary>
+        public static float TiltDegrees() { return Mathf.Atan2(CentreDrop, Distance) * Mathf.Rad2Deg; }
+
         /// <summary>Where a jump lands: never before the start, never past the end (when the length is known).</summary>
         public static double Jump(double position, double delta, double duration)
         {
@@ -49,23 +65,25 @@ namespace DiyVr.Jellyfin
     }
 
     /// <summary>
-    /// The cinema controls: a panel below the screen with play/pause, jumps, a position slider, sound and subtitle choice, 3D mode,
-    /// screen size, distance and curve, recentre and stop. Works for any video, also local files. Opens from the home tile and
-    /// shows for a few seconds when a film starts. It sits below the screen's lower edge so it does not cover the picture.
+    /// The cinema controls: a small panel below the screen. Main page: position, jumps, play/pause, sound, subtitles, recentre, stop,
+    /// close and "Picture..."; second page: 3D mode, swap eyes, size, distance, curve. Works for any video, also local files. Opens
+    /// from the home tile and shows for a few seconds when a film starts. Sized and tilted so a seated person reaches all of it
+    /// without looking far down.
     /// </summary>
     public sealed class CinemaControls : MonoBehaviour
     {
-        public const float PanelDistance = 1.7f;
-        public const float TopBelowEye = 0.62f;
         private const float RefreshSeconds = 0.25f;
 
         public static CinemaControls Instance { get; private set; }
 
+        /// <summary>The main page.</summary>
         public UiPanel Panel { get; private set; }
-        public bool IsShown { get { return Panel != null && Panel.IsShown; } }
+        /// <summary>The "Picture..." page.</summary>
+        public UiPanel PicturePanel { get; private set; }
+        public bool IsShown { get { return (Panel != null && Panel.IsShown) || (PicturePanel != null && PicturePanel.IsShown); } }
 
         private UiLabel _info;
-        private UiSlider _pos;
+        private UiSlider _pos, _curve;
         private UiButton _playPause, _audio, _subs, _mode;
         private UiToggle _swap;
         private float _nextRefresh, _hideAt, _lastUserSeek = -10f;
@@ -79,7 +97,7 @@ namespace DiyVr.Jellyfin
 
         public void Init() { Instance = this; }
 
-        /// <summary>Builds the panel (hidden). Public so an EditMode test can run it.</summary>
+        /// <summary>Builds both pages (hidden). Public so an EditMode test can run it.</summary>
         public void Build()
         {
             if (Panel != null) return;
@@ -93,44 +111,81 @@ namespace DiyVr.Jellyfin
             p.AddButton("+30 s", () => Jump(ControlsLogic.BigStep), 5, 4);
             _audio = p.AddButton("Sound", CycleAudio, 2, 0);
             _subs = p.AddButton("Subtitles", CycleSubtitles, 2, 1);
-            _mode = p.AddButton("2D", () => { Cinema.StereoMode = StereoLayout.Next(Cinema.StereoMode); Keep(); }, 2, 0);
-            _swap = p.AddToggle("Swap eyes", Cinema.SwapEyes, v => { Cinema.SwapEyes = v; Keep(); }, 2, 1);
-            p.AddButton("Smaller", () => { Cinema.ScreenWidth -= ControlsLogic.SizeStep; Keep(); }, 4, 0);
-            p.AddButton("Bigger", () => { Cinema.ScreenWidth += ControlsLogic.SizeStep; Keep(); }, 4, 1);
-            p.AddButton("Closer", () => { Cinema.ScreenDistance -= ControlsLogic.DistanceStep; Keep(); }, 4, 2);
-            p.AddButton("Farther", () => { Cinema.ScreenDistance += ControlsLogic.DistanceStep; Keep(); }, 4, 3);
-            p.AddSlider("Curve", 0f, 1f, 0.1f, Cinema.ScreenCurvature, v => { Cinema.ScreenCurvature = v; Keep(); });
-            p.AddButton("Recentre", () => { Cinema.RecenterScreen(); Keep(); }, 3, 0);
-            p.AddButton("Stop", () => { Cinema.Stop(); Hide(); }, 3, 1);
-            p.AddButton("Close", Hide, 3, 2);
+            p.AddButton("Recentre", () => { Cinema.RecenterScreen(); Keep(); }, 4, 0);
+            p.AddButton("Stop", () => { Cinema.Stop(); Hide(); }, 4, 1);
+            p.AddButton("Picture...", () => SwitchTo(false), 4, 2);
+            p.AddButton("Close", Hide, 4, 3);
             p.Finish();
-            p.Hide();
+            Prepare(p);
             Panel = p;
+
+            var q = UiPanel.Create("Cinema picture", 1.9f);
+            q.AddLabel("Picture", true);
+            _mode = q.AddButton("2D", () => { Cinema.StereoMode = StereoLayout.Next(Cinema.StereoMode); Keep(); }, 2, 0);
+            _swap = q.AddToggle("Swap eyes", Cinema.SwapEyes, v => { Cinema.SwapEyes = v; Keep(); }, 2, 1);
+            q.AddButton("Smaller", () => { Cinema.ScreenWidth -= ControlsLogic.SizeStep; Keep(); }, 4, 0);
+            q.AddButton("Bigger", () => { Cinema.ScreenWidth += ControlsLogic.SizeStep; Keep(); }, 4, 1);
+            q.AddButton("Closer", () => { Cinema.ScreenDistance -= ControlsLogic.DistanceStep; Keep(); }, 4, 2);
+            q.AddButton("Farther", () => { Cinema.ScreenDistance += ControlsLogic.DistanceStep; Keep(); }, 4, 3);
+            _curve = q.AddSlider("Curve", 0f, 1f, 0.1f, Cinema.ScreenCurvature, v => { Cinema.ScreenCurvature = v; Keep(); });
+            q.AddButton("Back", () => SwitchTo(true));
+            q.Finish();
+            Prepare(q);
+            PicturePanel = q;
+        }
+
+        private static void Prepare(UiPanel p)
+        {
+            p.transform.localScale = Vector3.one * ControlsLogic.RootScale;
+            p.Hide();
         }
 
         public void Show(bool autoHide)
         {
             Build();
-            Place();
             Panel.Show();
+            PicturePanel.Hide();
+            Place(Panel);
+            Place(PicturePanel);
             _hideAt = autoHide ? Time.unscaledTime + ControlsLogic.AutoHideSeconds : 0f;
             _nextRefresh = 0f;
             Refresh(true);
         }
 
-        public void Hide() { if (Panel != null) Panel.Hide(); }
+        public void Hide()
+        {
+            if (Panel != null) Panel.Hide();
+            if (PicturePanel != null) PicturePanel.Hide();
+        }
 
         public void Toggle() { if (IsShown) Hide(); else Show(false); }
 
+        private void SwitchTo(bool main)
+        {
+            if (main) { PicturePanel.Hide(); Panel.Show(); } else { Panel.Hide(); PicturePanel.Show(); }
+            _hideAt = 0f; // someone is using it: no auto hide
+            Refresh(true);
+        }
+
         private void Keep() { if (_hideAt > 0f) _hideAt = Time.unscaledTime + ControlsLogic.AutoHideSeconds; }
 
-        /// <summary>Below the screen's lower edge (about 20 degrees under eye level) and closer than the screen.</summary>
-        private void Place()
+        /// <summary>Where a page hangs for a head at <paramref name="headPos"/> looking along <paramref name="headForward"/>. Pure maths, public for the test.</summary>
+        public static void PlacementFor(UiPanel p, Vector3 headPos, Vector3 headForward, out Vector3 position, out Quaternion rotation)
+        {
+            Vector3 flat = UiPlacement.FlatForward(headForward);
+            Vector3 centre = headPos + flat * ControlsLogic.Distance + Vector3.down * ControlsLogic.CentreDrop;
+            rotation = UiPlacement.Rotation(headForward) * Quaternion.Euler(ControlsLogic.TiltDegrees(), 0f, 0f);
+            // the panel's origin is its top centre
+            position = centre + rotation * (Vector3.up * (ControlsLogic.WorldHeight(p.Height) * 0.5f));
+        }
+
+        private void Place(UiPanel p)
         {
             var head = HeadFinder.Get();
             if (head == null) return;
-            Vector3 fwd = UiPlacement.FlatForward(head.forward);
-            Panel.transform.SetPositionAndRotation(head.position + fwd * PanelDistance + Vector3.down * TopBelowEye, UiPlacement.Rotation(head.forward));
+            Vector3 pos; Quaternion rot;
+            PlacementFor(p, head.position, head.forward, out pos, out rot);
+            p.transform.SetPositionAndRotation(pos, rot);
         }
 
         private void Jump(double delta)

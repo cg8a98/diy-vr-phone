@@ -112,7 +112,7 @@ namespace DiyVr.Jellyfin
                 return;
             }
             Current = item; Plan = plan;
-            Reporter.Begin();
+            Reporter.Begin(Cinema.PlayId);
             _applyTracks = true;
             _subtitleText = null; ExternalSubtitlesOn = false;
             _defaultAudioPick = 0;
@@ -152,7 +152,16 @@ namespace DiyVr.Jellyfin
                 if (Plan.Method != PlayMethod.Transcode && _tracks.Audio.Count > 1 && _tracks.AudioPick != _defaultAudioPick) Cinema.SelectAudioTrack(_tracks.AudioPick);
                 if (_tracks.SubtitleStreamIndex < 0) Cinema.SelectSubtitleTrack(-1);
             }
-            Report(Reporter.Update(Time.unscaledTime, state, Cinema.Position), state);
+            Report(Reporter.Update(Time.unscaledTime, state, Cinema.Position, Cinema.PlayId), state);
+            if (Reporter.Stopped) Forget();
+        }
+
+        // The film is over or was replaced: nothing of it is reported or offered any more.
+        private void Forget()
+        {
+            Current = null;
+            _subtitleText = null;
+            ExternalSubtitlesOn = false;
         }
 
         private void Report(ReportKind kind, CinemaState state)
@@ -174,7 +183,7 @@ namespace DiyVr.Jellyfin
                 case ReportKind.Stop:
                     double pos = Reporter.EndedNaturally && Cinema.Duration > 0 ? Cinema.Duration : Reporter.LastPosition;
                     _svc.Send(api.ReportStopped(id, src, ps, Plan.Method, pos), null);
-                    Current = null;
+                    Forget();
                     break;
             }
         }
@@ -182,12 +191,15 @@ namespace DiyVr.Jellyfin
         private void EndCurrent()
         {
             if (Current != null) Report(Reporter.Close(), Cinema.State);
-            Current = null;
+            Forget();
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused && Current != null && _svc != null)
+            if (!paused || Current == null || _svc == null) return;
+            ReportKind k = Reporter.Update(Time.unscaledTime, Cinema.State, Cinema.Position, Cinema.PlayId); // replaced? then this is a stop
+            if (k != ReportKind.None) { Report(k, Cinema.State); return; }
+            if (!Reporter.Stopped)
                 Report(Reporter.Flush(Time.unscaledTime), Cinema.State == CinemaState.Playing ? CinemaState.Paused : Cinema.State);
         }
 
