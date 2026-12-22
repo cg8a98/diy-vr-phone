@@ -14,20 +14,26 @@ namespace DiyVr.PcVr
             get { return PcVrHost.Instance != null ? PcVrHost.Instance.Status : PcVrStateMachine.StatusFor(PcVrState.Off); }
         }
 
-        /// <summary>Short text for the Home menu. Honest about the trial: head tracking goes to the PC, no picture comes back yet.</summary>
-        public static string ShortStatus { get { return ShortFor(State); } }
+        /// <summary>Codec, size, frames per second, decode time and delay (or why there is no picture). Empty when not streaming.</summary>
+        public static string VideoLine { get { return PcVrHost.Instance != null ? PcVrHost.Instance.VideoLine : ""; } }
 
-        public static string ShortFor(PcVrState s)
+        /// <summary>Short text for the Home menu.</summary>
+        public static string ShortStatus
+        {
+            get { return ShortFor(State, PcVrHost.Instance != null && PcVrHost.Instance.HasPicture); }
+        }
+
+        public static string ShortFor(PcVrState s, bool hasPicture = false)
         {
             switch (s)
             {
-                case PcVrState.Off: return "Off (trial: no picture yet)";
-                case PcVrState.Searching: return "Looking for your PC";
-                case PcVrState.WaitingForApproval: return "Press Trust in ALVR on the PC";
+                case PcVrState.Off: return "Off (trial)";
+                case PcVrState.Searching: return "Looking for PC";
+                case PcVrState.WaitingForApproval: return "Press Trust on PC";
                 case PcVrState.Connecting: return "Connecting";
-                case PcVrState.Streaming: return "Connected (no picture yet)";
-                case PcVrState.Lost: return "Connection lost, retrying";
-                default: return "Not available in this build";
+                case PcVrState.Streaming: return hasPicture ? "Playing" : "Waiting for video";
+                case PcVrState.Lost: return "Connection lost";
+                default: return "Not in this build";
             }
         }
 
