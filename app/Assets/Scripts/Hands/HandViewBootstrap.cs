@@ -27,10 +27,13 @@ namespace DiyVr.Hands
         private int _lastVersion;
         private HandLagProbe _probe;
 
+        private float _nextLookup;
+
         private void Update()
         {
-            if (_service == null)
+            if (_service == null && Time.unscaledTime >= _nextLookup)
             {
+                _nextLookup = Time.unscaledTime + 1f;
                 _service = FindFirstObjectByType<HandTrackingService>();
                 if (_service == null) return;
             }

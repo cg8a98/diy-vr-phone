@@ -27,11 +27,13 @@ namespace DiyVr.Diagnostics
         private readonly StringBuilder _sb = new StringBuilder(160);
 
         private string _thermalLabel = ThermalStatusReader.UnavailableLabel;
-        private float _nextThermalPoll;
+        private const float TextSeconds = 0.25f;
+        private float _nextText, _nextThermalPoll, _nextRigLookup, _nextHeadLookup;
         private ARCameraManager _cameraManager;
         private HeadPoseDriver _headPose;
         private string _cameraLabel = "n/a";
         private string _text = string.Empty;
+        private string _shownText;
         private StereoRig _rig;
         private GameObject _panel;
         private Text _label;
@@ -72,7 +74,12 @@ namespace DiyVr.Diagnostics
                 _cameraLabel = ReadCameraLabel();
             }
 
-            _text = BuildText();
+            // Four times a second is as fast as it can be read; building it every frame made garbage every frame.
+            if (Time.unscaledTime >= _nextText)
+            {
+                _nextText = Time.unscaledTime + TextSeconds;
+                _text = BuildText();
+            }
         }
 
         // Current ARCore camera configuration, e.g. "30 fps 640x480 FOV 68x53". The camera rate can differ from the app FPS.
@@ -145,7 +152,11 @@ namespace DiyVr.Diagnostics
         // "Lost 3x, last InsufficientFeatures 12s ago for 0.4s, jump 8cm 2deg (max 15cm), drift 0.3 cm/s" (1.20).
         private void AppendLossHistory(StringBuilder sb)
         {
-            if (_headPose == null) _headPose = FindFirstObjectByType<HeadPoseDriver>();
+            if (_headPose == null && Time.unscaledTime >= _nextHeadLookup)
+            {
+                _nextHeadLookup = Time.unscaledTime + 1f;
+                _headPose = FindFirstObjectByType<HeadPoseDriver>();
+            }
             TrackingHistory h = _headPose != null ? _headPose.History : null;
             if (h == null)
             {
@@ -171,7 +182,11 @@ namespace DiyVr.Diagnostics
         private void EnsurePanel()
         {
             if (_panel != null) return;
-            if (_rig == null) _rig = FindFirstObjectByType<StereoRig>();
+            if (_rig == null && Time.unscaledTime >= _nextRigLookup)
+            {
+                _nextRigLookup = Time.unscaledTime + 1f;
+                _rig = FindFirstObjectByType<StereoRig>();
+            }
             if (_rig == null) return;
 
             _panel = new GameObject("DebugOverlayPanel");
@@ -210,7 +225,7 @@ namespace DiyVr.Diagnostics
             if (Visible) EnsurePanel();
             if (_panel == null) return;
             if (_panel.activeSelf != Visible) _panel.SetActive(Visible);
-            if (Visible) _label.text = _text;
+            if (Visible && !ReferenceEquals(_shownText, _text)) { _shownText = _text; _label.text = _text; }
         }
 
         private void OnDestroy()

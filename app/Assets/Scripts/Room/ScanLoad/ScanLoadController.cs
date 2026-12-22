@@ -50,6 +50,10 @@ namespace DiyVr.Room
         public LoadedScan Scan { get { return _scan; } }
         public string Status { get { return _status; } }
 
+        private const float AutoLoadDelaySeconds = 1.5f;
+        private string _autoLoad;
+        private float _autoLoadAt;
+
         private void Awake()
         {
             _store = new ScanStore(Application.persistentDataPath);
@@ -58,12 +62,14 @@ namespace DiyVr.Room
 
         private void Start()
         {
-            string last = _store.LastScanPath();
-            if (last != null) Load(last);
+            // Reading and building a room is slow: let the first pictures appear before it.
+            _autoLoad = _store.LastScanPath();
+            _autoLoadAt = Time.realtimeSinceStartup + AutoLoadDelaySeconds;
         }
 
         private void Update()
         {
+            if (_autoLoad != null && Time.realtimeSinceStartup >= _autoLoadAt) Load(_autoLoad);
             Gamepad pad = Gamepad.current;
             bool start = StartButtonEnabled && pad != null && pad.startButton.isPressed;
             // Normally off (the home menu owns START). When on: not while START means something else (keyboard "Done").
@@ -80,6 +86,7 @@ namespace DiyVr.Room
         /// <summary>Opens Android's file picker to choose a scan (the old START short press).</summary>
         public void BeginPick()
         {
+            _autoLoad = null; // the owner is choosing another one
             if (_picking) return;
             if (_loading)
             {
@@ -147,6 +154,7 @@ namespace DiyVr.Room
 
         private async void Load(string path)
         {
+            _autoLoad = null;
             if (_loading) return;
             _loading = true;
             string scanName = ScanStore.DisplayName(path);

@@ -243,6 +243,21 @@ namespace DiyVr.Tests.HomeSpaceFeature
             Assert.AreEqual(0, HomeLayout.Load(_path).windows.Count);
         }
 
+        [Test]
+        public void CloseAll_AlsoForgetsWindowsNotReopenedYet()
+        {
+            SaveLayout(new Vector3(0f, 1.5f, 2f), 1.4f, "com.example.one", "com.example.two");
+            var c = Make();
+            c.SetOn(true);
+            Run(c, 0.5f);
+            Assert.AreEqual(1, AppWindows.AppWindows.Windows.Count);
+            Assert.IsNull(AppWindows.AppWindows.Manager.Launcher, "names are read without the app list panel");
+            AppWindows.AppWindows.CloseAll();
+            Run(c, 3f);
+            Assert.AreEqual(0, AppWindows.AppWindows.Windows.Count);
+            Assert.AreEqual(0, HomeLayout.Load(_path).windows.Count);
+        }
+
         [TestCase("installed=1;running=0;permission=0", HomeSpaceText.StartShizukuLine)]
         [TestCase("installed=1;running=1;permission=0", HomeSpaceText.PermissionLine)]
         public void WithoutShizuku_OneLineAndABringBackButton_NoPrompt(string state, string line)

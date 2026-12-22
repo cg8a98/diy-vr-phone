@@ -34,8 +34,6 @@ namespace DiyVr.HomeSpaceFeature
 
         private readonly Dictionary<string, Seen> _tracked = new Dictionary<string, Seen>();
         private readonly HashSet<string> _touched = new HashSet<string>(); // placed or moved since opening
-        private readonly HashSet<string> _present = new HashSet<string>();
-        private readonly List<string> _gone = new List<string>();
         private readonly List<UnityEngine.Object> _owned = new List<UnityEngine.Object>();
         private readonly SceneHider _hider = new SceneHider();
         private readonly RestoreQueue _restore = new RestoreQueue();
@@ -44,9 +42,10 @@ namespace DiyVr.HomeSpaceFeature
         private HomeLayout _layout;
         private bool _anchored, _roomApplied, _backdropShown, _dirty, _notificationsDirty, _infoTouched, _notesTouched;
         private RoomPose _anchor;
-        private float _dirtyAt, _movedAt, _nextPoll, _nextText, _nextLookup;
+        private float _dirtyAt, _movedAt, _lastStep, _nextPoll, _nextText, _nextLookup;
         private int _minute = -1, _batteryPercent = -2, _batteryState = -1;
         private bool _hideTextShown, _availableShown, _enabledShown;
+        private bool _reopening;
         private UiButtonMove _moving;
         private Transform _head;
         private PassthroughController _passthrough;
@@ -86,6 +85,7 @@ namespace DiyVr.HomeSpaceFeature
             c.RoomSource = CurrentRoom;
             c.ScanRoot = () => c._scan != null && c._scan.Scan != null ? c._scan.Scan.Root : null;
             VrNotifications.Changed += c.OnNotifications;
+            AppWindows.AppWindows.WindowClosed += c.OnWindowClosed;
             return c;
         }
 
@@ -117,7 +117,8 @@ namespace DiyVr.HomeSpaceFeature
         /// <summary>One frame. Public so an EditMode test can drive it.</summary>
         public void RunUpdate(float now)
         {
-            if (Failed) return;
+            if (Failed || (!IsOn && !IsActive && !_dirty)) return; // off and saved: nothing to do
+            _lastStep = now;
             try { Step(now); }
             catch (Exception e)
             {
@@ -381,30 +382,23 @@ namespace DiyVr.HomeSpaceFeature
             _tracked[v.Package] = Look(v);
         }
 
+        // A window the owner closed leaves the saved layout; "Close all" empties it, also windows not reopened yet.
+        private void OnWindowClosed(string package, bool all)
+        {
+            if (_reopening || _layout == null || !_tracked.ContainsKey(package)) return;
+            _tracked.Remove(package);
+            _touched.Remove(package);
+            _layout.Remove(package);
+            _restore.Remove(package);
+            if (all) { _layout.windows.Clear(); _restore.Clear(); }
+            MarkDirty(_lastStep);
+        }
+
         private void TrackWindows(float now)
         {
             WindowManager manager = AppWindows.AppWindows.Manager;
-            if (manager == null) return; // never opened, or being torn down: nothing was "closed by the owner"
+            if (manager == null) return;
             var views = manager.Views;
-            _present.Clear();
-            for (int i = 0; i < views.Count; i++) _present.Add(views[i].Package);
-
-            _gone.Clear();
-            foreach (var pair in _tracked) if (!_present.Contains(pair.Key)) _gone.Add(pair.Key);
-            if (_gone.Count > 0)
-            {
-                bool closeAll = views.Count == 0 && (_gone.Count > 1 || LauncherShown());
-                foreach (string package in _gone)
-                {
-                    _tracked.Remove(package);
-                    _touched.Remove(package);
-                    _layout.Remove(package);
-                    _restore.Remove(package);
-                }
-                if (closeAll) { _layout.windows.Clear(); _restore.Clear(); }
-                MarkDirty(now);
-            }
-
             if (!IsActive) return;
             for (int i = 0; i < views.Count; i++)
             {
@@ -459,23 +453,6 @@ namespace DiyVr.HomeSpaceFeature
         }
 
         // ---- restoring ------------------------------------------------------------------------------------------
-        private static bool ShizukuReady()
-        {
-            string status = AppWindows.AppWindows.Status;
-            if (status == "ready") return true;
-            // With windows open the status only counts them. Shizuku is fine unless one of them says otherwise.
-            var views = Views();
-            if (views == null || views.Count == 0) return false;
-            for (int i = 0; i < views.Count; i++)
-            {
-                WindowSession s = views[i].Session;
-                if (s.State != WindowState.Failed) continue;
-                string message = s.Message;
-                if (message == WindowSession.LostText || message.StartsWith("Cannot open:", StringComparison.Ordinal)) return false;
-            }
-            return true;
-        }
-
         private RestorePhase CurrentPhase()
         {
             if (_restore.Current == null) return RestorePhase.Missing;
@@ -495,26 +472,19 @@ namespace DiyVr.HomeSpaceFeature
                 else
                 {
                     bool hold = HomeMenu.IsOpen || LauncherShown();
-                    string package = _restore.Tick(now, ShizukuReady(), hold, CurrentPhase());
+                    string package = _restore.Tick(now, AppWindows.AppWindows.IsReady, hold, CurrentPhase());
                     if (package != null) Reopen(package, now);
                 }
             }
             string line = string.Empty;
             if (_restore.IsBlocked)
-                line = AppWindows.AppWindows.Status == "needs permission" ? HomeSpaceText.PermissionLine : HomeSpaceText.StartShizukuLine;
+                line = AppWindows.AppWindows.Readiness == "needs permission" ? HomeSpaceText.PermissionLine : HomeSpaceText.StartShizukuLine;
             Info.SetLine(line, _restore.IsBlocked);
         }
 
         private void Reopen(string package, float now)
         {
-            // The app list gives windows their names; showing the list once and hiding it loads them. Only when Shizuku
-            // is ready, so this can never bring up the permission question.
-            WindowManager m = AppWindows.AppWindows.Manager;
-            if ((m == null || m.Launcher == null) && AppWindows.AppWindows.Status == "ready")
-            {
-                AppWindows.AppWindows.OpenLauncher();
-                AppWindows.AppWindows.Manager.Launcher.Panel.Hide();
-            }
+            AppWindows.AppWindows.LoadAppNames();
             if (!AppWindows.AppWindows.Open(package)) return;
             AppWindowView v = FindView(package);
             if (v != null) Adopt(v, now);
@@ -531,9 +501,11 @@ namespace DiyVr.HomeSpaceFeature
                     if (v.Session.State != WindowState.Failed) continue;
                     _tracked.Remove(v.Package);
                     _restore.Add(v.Package);
+                    _reopening = true; // closed to be opened again, not by the owner
                     AppWindows.AppWindows.Manager.Close(v);
+                    _reopening = false;
                 }
-            _restore.BringBack(ShizukuReady(), Time.unscaledTime);
+            _restore.BringBack(AppWindows.AppWindows.IsReady, Time.unscaledTime);
         }
 
         // ---- panel texts ----------------------------------------------------------------------------------------
@@ -639,6 +611,7 @@ namespace DiyVr.HomeSpaceFeature
         public void Teardown()
         {
             VrNotifications.Changed -= OnNotifications;
+            AppWindows.AppWindows.WindowClosed -= OnWindowClosed;
             Save();
             Deactivate();
             foreach (var o in _owned) if (o != null) Kill(o);

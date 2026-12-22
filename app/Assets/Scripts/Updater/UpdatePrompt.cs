@@ -29,6 +29,8 @@ namespace DiyVr.Updater
         private GameObject _panel;
         private Text _label;
         private string _text = string.Empty;
+        private string _shownText;
+        private bool _shownWait;
         private bool _buttonsActive;
         private readonly PromptButtons _buttons = new PromptButtons();
         private readonly PromptTap _tap = new PromptTap();
@@ -39,6 +41,7 @@ namespace DiyVr.Updater
             _text = text;
             _buttonsActive = buttonsActive;
             IsOpen = true;
+            _shownText = null; // shown again by the next Update
             if (_label != null) _label.text = _text;
         }
 
@@ -57,13 +60,22 @@ namespace DiyVr.Updater
             if (_panel != null)
             {
                 if (!_panel.activeSelf) _panel.SetActive(true);
-                _label.text = _text;
             }
             var pad = Gamepad.current;
             // L1 + R1 held is the cinema chord: its A / B are not ours, even before the cinema has taken the controller.
             bool chord = pad != null && pad.leftShoulder.isPressed && pad.rightShoulder.isPressed;
             bool answerable = Answerable(_buttonsActive, chord);
-            if (_label != null && _buttonsActive && !answerable) _label.text = _text + "\n" + WaitText;
+            if (_label != null)
+            {
+                // Only on a change: setting it, and joining the two lines, every frame cost garbage and a text rebuild.
+                bool wait = _buttonsActive && !answerable;
+                if (!ReferenceEquals(_shownText, _text) || wait != _shownWait)
+                {
+                    _shownText = _text;
+                    _shownWait = wait;
+                    _label.text = wait ? _text + "\n" + WaitText : _text;
+                }
+            }
 
             PromptAnswer answer = _buttons.Update(answerable && pad != null,
                 pad != null && pad.buttonSouth.isPressed, pad != null && pad.buttonEast.isPressed, Time.unscaledDeltaTime);

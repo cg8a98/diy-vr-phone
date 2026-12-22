@@ -111,7 +111,8 @@ namespace DiyVr.Room
 
         private void FindHead()
         {
-            if (_head != null) return;
+            if (_head != null || Time.unscaledTime < _nextHeadLookup) return;
+            _nextHeadLookup = Time.unscaledTime + 1f;
             // The rig (HeadPoseDriver's object) is the head; fall back to the main camera.
             var driver = FindFirstObjectByType<HeadPoseDriver>();
             if (driver != null) _head = driver.transform;
@@ -247,9 +248,13 @@ namespace DiyVr.Room
             if (_hud != null) _hud.gameObject.SetActive(_shown);
         }
 
+        private const float HudSeconds = 0.2f;
+        private float _nextHud, _nextHeadLookup;
+
         private void RefreshHud(float now)
         {
-            if (_hud == null || !_shown) return;
+            if (_hud == null || !_shown || now < _nextHud) return;
+            _nextHud = now + HudSeconds; // the text is put together afresh each time: not every frame
             string text = StatusText(now);
             if (text == _hudText) return;
             _hudText = text;

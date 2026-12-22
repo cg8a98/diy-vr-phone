@@ -273,6 +273,34 @@ namespace DiyVr.Tests.AppWindows
             Assert.IsTrue(VrKeyboard.IsOpen);
         }
 
+        [Test]
+        public void ReadyCheck_ClosedEvent_AndAppNames_WorkWithoutTheLauncher()
+        {
+            _fake.State = "installed=1;running=0;permission=0";
+            Assert.IsFalse(Api.IsReady);
+            Assert.AreEqual("start Shizuku", Api.Readiness);
+            Api.LoadAppNames();
+            Assert.IsNull(Api.Manager, "not ready: nothing is made");
+
+            _fake.State = "installed=1;running=1;permission=1;forever=0;version=13;uid=2000;prev11=0;asked=-2";
+            Api.UseBackend(_fake);
+            Assert.IsTrue(Api.IsReady);
+            Api.LoadAppNames();
+            Assert.IsNull(Api.Manager.Launcher);
+            var closed = new System.Collections.Generic.List<string>();
+            System.Action<string, bool> handler = (package, all) => closed.Add(package + (all ? " all" : ""));
+            Api.WindowClosed += handler;
+            try
+            {
+                Api.Open("com.a.one");
+                Api.Open("com.b.two");
+                Api.Manager.Close(Api.Manager.Views[0]);
+                Api.CloseAll();
+                CollectionAssert.AreEqual(new[] { "com.a.one", "com.b.two all" }, closed);
+            }
+            finally { Api.WindowClosed -= handler; }
+        }
+
         private static void Press(KeyType type, string value = null)
         {
             var keys = VrKeyboard.Controller.View.Keys;

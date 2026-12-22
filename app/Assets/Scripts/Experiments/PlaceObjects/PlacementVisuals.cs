@@ -10,6 +10,8 @@ namespace DiyVr.Experiments.PlaceObjects
         private static readonly Color PreviewColor = new Color(1f, 0.9f, 0.2f);
         private static readonly Color CubeColor = new Color(1f, 0.45f, 0.1f);
 
+        private static Material _previewMaterial, _cubeMaterial;
+
         /// <summary>A flat disc whose local up is its axis. The caller places and tilts it.</summary>
         public static GameObject CreatePreview()
         {
@@ -37,7 +39,14 @@ namespace DiyVr.Experiments.PlaceObjects
             var col = go.GetComponent<Collider>();
             if (col != null) DestroyObject(col); // never in the way of the gaze ray
             var mr = go.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = new Material(UnlitShader()) { name = "PlaceMat", color = colour };
+            // One material per colour for all cubes: a new one per cube stayed in memory after the cube was cleared.
+            Material mat = colour == PreviewColor ? _previewMaterial : _cubeMaterial;
+            if (mat == null)
+            {
+                mat = new Material(UnlitShader()) { name = "PlaceMat", color = colour };
+                if (colour == PreviewColor) _previewMaterial = mat; else _cubeMaterial = mat;
+            }
+            mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
         }

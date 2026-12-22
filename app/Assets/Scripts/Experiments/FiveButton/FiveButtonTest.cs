@@ -48,14 +48,21 @@ namespace DiyVr.Experiments
         private float _flashUntil;
         private float _pinchShownUntil;
 
+        private float _nextLookup;
+        private bool[] _seen;
+
         private void Update()
         {
             var pad = Gamepad.current;
             if (pad != null && pad.leftStickButton.wasPressedThisFrame && !ControllerModal.IsOpen) SetOn(!_on);
             if (!_on) return;
 
-            if (_gaze == null) _gaze = FindFirstObjectByType<GazePointer>();
-            if (_hands == null) _hands = FindFirstObjectByType<HandTrackingService>();
+            if ((_gaze == null || _hands == null) && Time.unscaledTime >= _nextLookup)
+            {
+                _nextLookup = Time.unscaledTime + 1f;
+                if (_gaze == null) _gaze = FindFirstObjectByType<GazePointer>();
+                if (_hands == null) _hands = FindFirstObjectByType<HandTrackingService>();
+            }
             _pinchStarted = false;
             FeedPinch();
             ScorePinch();
@@ -189,7 +196,9 @@ namespace DiyVr.Experiments
             IReadOnlyList<HandPose> hands = _hands.LatestHands;
             // Detector per hand from the stable hand slots, not the Left/Right label (which flips now and then).
             int[] slots = PinchSlots.Assign(hands, _hands.LatestSlots);
-            bool[] seen = new bool[_detectors.Length];
+            if (_seen == null) _seen = new bool[_detectors.Length];
+            bool[] seen = _seen;
+            System.Array.Clear(seen, 0, seen.Length);
 
             for (int h = 0; h < slots.Length; h++)
             {

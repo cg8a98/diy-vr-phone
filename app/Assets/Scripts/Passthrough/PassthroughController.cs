@@ -112,10 +112,13 @@ namespace DiyVr.Passthrough
             AppBootstrap.RequestHighestRefreshRate();
         }
 
+        private float _nextDriverLookup;
+
         private void Update()
         {
-            if (_driver == null)
+            if (_driver == null && Time.unscaledTime >= _nextDriverLookup)
             {
+                _nextDriverLookup = Time.unscaledTime + 1f;
                 _driver = GetComponent<HeadPoseDriver>();
                 if (_driver == null) _driver = FindFirstObjectByType<HeadPoseDriver>();
                 if (_driver != null)

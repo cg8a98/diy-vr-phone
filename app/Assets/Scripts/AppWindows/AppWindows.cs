@@ -24,12 +24,50 @@ namespace DiyVr.AppWindows
         private static WindowManager _manager;
         private static float _nextCheck;
         private static string _cached = "needs Shizuku";
+        private static float _nextGate;
+        private static string _gate = "needs Shizuku";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { _backend = null; _manager = null; _nextCheck = 0f; _cached = "needs Shizuku"; }
+        private static void ResetStatics() { _backend = null; _manager = null; _nextCheck = 0f; _cached = "needs Shizuku"; _nextGate = 0f; WindowClosed = null; }
 
         /// <summary>Test hook: use another backend.</summary>
-        public static void UseBackend(IWindowBackend backend) { _backend = backend; _manager = null; _nextCheck = 0f; }
+        public static void UseBackend(IWindowBackend backend) { _backend = backend; _manager = null; _nextCheck = 0f; _nextGate = 0f; }
+
+        /// <summary>
+        /// "ready", or what is missing ("needs Shizuku", "start Shizuku", "needs permission"), also while windows are
+        /// open. Never asks for the permission. Asks the phone at most once a second.
+        /// </summary>
+        public static string Readiness
+        {
+            get
+            {
+                if (Time.unscaledTime < _nextGate) return _gate;
+                _nextGate = Time.unscaledTime + 1f;
+                _gate = Gate(Backend.ShizukuState());
+                return _gate;
+            }
+        }
+
+        /// <summary>True when a window can be opened now.</summary>
+        public static bool IsReady { get { return Readiness == "ready"; } }
+
+        /// <summary>
+        /// A window was closed (its Close button, Close all, or replaced by a fourth one). The package name, and true when
+        /// all windows are being closed at once. Not raised when the whole app is torn down.
+        /// </summary>
+        public static event System.Action<string, bool> WindowClosed;
+
+        internal static void RaiseClosed(string package, bool all)
+        {
+            var h = WindowClosed;
+            if (h != null) h(package, all);
+        }
+
+        /// <summary>
+        /// Reads the phone's app names, so windows opened by code are titled properly. Does nothing unless
+        /// <see cref="IsReady"/>.
+        /// </summary>
+        public static void LoadAppNames() { if (IsReady) Ensure().LoadAppNames(); }
 
         internal static IWindowBackend Backend { get { return _backend ?? (_backend = new AndroidWindowBackend()); } }
 

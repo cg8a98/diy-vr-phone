@@ -73,9 +73,14 @@ namespace DiyVr.AppWindows
                 : gate == "needs permission" ? "Allow DiyVR in the Shizuku question on the phone."
                 : gate == "start Shizuku" ? "Start Shizuku on the phone (after each restart)."
                 : "Install and start the Shizuku app first.";
-            if (_apps == null || _apps.Count == 0) _apps = AppList.Parse(_backend.ListApps());
+            LoadAppNames();
             Launcher.SetApps(AppList.Order(_apps, AppList.ReadRecent(PlayerPrefs.GetString(RecentKey, string.Empty))));
             Launcher.StatusText = _notice.Length > 0 ? _notice : _apps.Count == 0 ? "The app list could not be read." : "Look at an app and press A";
+        }
+
+        internal void LoadAppNames()
+        {
+            if (_apps == null || _apps.Count == 0) _apps = AppList.Parse(_backend.ListApps());
         }
 
         private void Connect()
@@ -142,7 +147,9 @@ namespace DiyVr.AppWindows
             return "Phone app";
         }
 
-        public void Close(AppWindowView view)
+        public void Close(AppWindowView view) { Close(view, false); }
+
+        private void Close(AppWindowView view, bool all)
         {
             if (view == null || !_windows.Remove(view)) return;
             if (_typingInto == view) CloseKeyboard();
@@ -153,11 +160,12 @@ namespace DiyVr.AppWindows
             view.ReleasePicture();
             view.gameObject.SetActive(false);
             Kill(view.gameObject);
+            AppWindows.RaiseClosed(view.Package, all);
         }
 
         public void CloseAll()
         {
-            for (int i = _windows.Count - 1; i >= 0; i--) Close(_windows[i]);
+            for (int i = _windows.Count - 1; i >= 0; i--) Close(_windows[i], true);
         }
 
         public List<AppWindowInfo> Snapshot()
