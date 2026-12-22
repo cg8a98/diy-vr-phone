@@ -1,0 +1,14 @@
+{
+    "name": "DiyVr.Eyes.Cameras",
+    "rootNamespace": "DiyVr.Eyes.Cameras",
+    "references": ["DiyVr.Eyes.Contract"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

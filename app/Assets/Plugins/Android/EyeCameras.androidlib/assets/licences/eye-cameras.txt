@@ -1,0 +1,10 @@
+Third-party code packed into the APK by this module (com.herohan:UVCAndroid:1.0.13, https://github.com/shiyinghan/UVCAndroid)
+
+- UVCAndroid Java classes and libUVCCamera.so: Apache License 2.0 (based on saki4510t/UVCCamera).
+- libusb1.0.so (libusb): GNU LGPL 2.1 or later. Kept as a separate shared library, unmodified by this project.
+  Licence text: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+  Source: https://github.com/shiyinghan/UVCAndroid (native sources under libuvccamera/src/main/jni).
+  You may replace it with your own build of libusb and re-pack the APK.
+- libuvc.so: BSD 3-Clause. libyuv.so: BSD 3-Clause.
+- libjpeg-turbo212.so (libjpeg-turbo 2.1.2): BSD 3-Clause, IJG and zlib licences.
+  "This software is based in part on the work of the Independent JPEG Group."

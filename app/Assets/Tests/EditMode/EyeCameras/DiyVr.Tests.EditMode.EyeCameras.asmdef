@@ -1,0 +1,25 @@
+{
+    "name": "DiyVr.Tests.EditMode.EyeCameras",
+    "rootNamespace": "DiyVr.Tests.EyeCameras",
+    "references": [
+        "DiyVr.Eyes.Contract",
+        "DiyVr.Eyes.Cameras",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

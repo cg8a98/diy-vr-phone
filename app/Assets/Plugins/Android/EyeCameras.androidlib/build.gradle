@@ -1,0 +1,54 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.diyvr.eyecameras"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    // Own build.gradle means Gradle's default layout (src/main/...) applies, so list the folders explicitly.
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+            jniLibs.srcDirs = ["$buildDir/uvc/jni"]
+            assets.srcDirs = ['assets'] // licence notices travel inside the APK
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// UVCAndroid (Apache 2.0, https://github.com/shiyinghan/UVCAndroid) with libusb (LGPL 2.1+, kept as its own .so),
+// libuvc and libyuv (BSD), libjpeg-turbo (BSD / IJG / zlib). We take only its Java classes and its ARM64 libraries,
+// NOT the AAR itself: the AAR's manifest asks for microphone and all-files access, and it pulls in libraries we don't use.
+configurations { uvcAar }
+
+// The AAR holds native code that handles the eye pictures: only this exact file is accepted.
+def uvcSha256 = '4f1295a6c6b5e8590fb7dde3c60f30a94166db45c2d07efa63c85d5da8bfff17'
+
+def uvcUnpack = tasks.register('uvcUnpack', Sync) {
+    doFirst {
+        def aar = configurations.uvcAar.singleFile
+        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(aar.bytes).encodeHex().toString()
+        if (actual != uvcSha256) {
+            throw new GradleException("UVCAndroid AAR checksum differs: expected ${uvcSha256}, got ${actual} (${aar}). " +
+                    "Do not build with this file unless you have checked where it comes from.")
+        }
+    }
+    from({ zipTree(configurations.uvcAar.singleFile) }) {
+        include 'classes.jar', 'jni/arm64-v8a/*.so'
+    }
+    into "$buildDir/uvc"
+}
+preBuild.dependsOn uvcUnpack
+
+dependencies {
+    uvcAar 'com.herohan:UVCAndroid:1.0.13@aar'
+    implementation files("$buildDir/uvc/classes.jar") { builtBy uvcUnpack }
+}
