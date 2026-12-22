@@ -63,6 +63,8 @@ namespace DiyVr.PcVr
             }
         }
         public event System.Action<PcVrState> StateChanged;
+        /// <summary>True while PC VR mode is on (searching, connecting or streaming).</summary>
+        public bool IsRunning { get { return _machine.IsActive; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()

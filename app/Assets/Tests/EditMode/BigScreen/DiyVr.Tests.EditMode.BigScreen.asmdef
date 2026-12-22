@@ -1,0 +1,22 @@
+{
+    "name": "DiyVr.Tests.EditMode.BigScreen",
+    "rootNamespace": "DiyVr.Tests.BigScreenTests",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.AppWindows",
+        "DiyVr.BigScreen",
+        "DiyVr.Home.Registry",
+        "DiyVr.Ui",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

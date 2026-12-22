@@ -97,6 +97,10 @@ namespace DiyVr.AppWindows
 
         public IWindowPicture CreatePicture() { return new AndroidPicture(); }
 
+        /// <summary>A picture of another size (the big screen), and its Java render source.</summary>
+        public static IWindowPicture CreatePicture(int width, int height) { return new AndroidPicture(width, height); }
+        public static AndroidJavaObject JavaSurface(IWindowPicture picture) { var p = picture as AndroidPicture; return p == null ? null : p.Java; }
+
         public string ListApps()
         {
             try
@@ -137,11 +141,15 @@ namespace DiyVr.AppWindows
             private int _frames;
             private float _nextCheck;
 
-            public AndroidPicture()
+            public readonly int W, H;
+
+            public AndroidPicture(int w = WindowMath.PixelWidth, int h = WindowMath.PixelHeight)
             {
+                W = w;
+                H = h;
                 try
                 {
-                    Java = new AndroidJavaObject("com.diyvr.appwindows.WindowSurface", WindowMath.PixelWidth, WindowMath.PixelHeight);
+                    Java = new AndroidJavaObject("com.diyvr.appwindows.WindowSurface", w, h);
                     _slot = RenderThreadBridge.Register(Java);
                     if (_slot < 0) _error = "no free picture slot";
                     else RenderThreadBridge.IssueSlot(_slot, RenderThreadBridge.EventInit);
@@ -169,7 +177,7 @@ namespace DiyVr.AppWindows
                     int id = Java.Call<int>("getTextureId");
                     if (_texture == null && id != 0)
                     {
-                        _texture = Texture2D.CreateExternalTexture(WindowMath.PixelWidth, WindowMath.PixelHeight, TextureFormat.RGBA32, false, true, (IntPtr)id);
+                        _texture = Texture2D.CreateExternalTexture(W, H, TextureFormat.RGBA32, false, true, (IntPtr)id);
                         _texture.wrapMode = TextureWrapMode.Clamp;
                     }
                 }
