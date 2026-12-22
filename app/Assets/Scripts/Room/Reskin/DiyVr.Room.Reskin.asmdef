@@ -1,0 +1,22 @@
+{
+    "name": "DiyVr.Room.Reskin",
+    "rootNamespace": "DiyVr.Room",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Passthrough",
+        "DiyVr.Hands",
+        "DiyVr.Hands.Core",
+        "DiyVr.Room.ScanLoad",
+        "DiyVr.Room.Boundary",
+        "DiyVr.Home.Registry"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
