@@ -79,9 +79,10 @@ namespace DiyVr.PcVr
         [DllImport(Lib)] private static extern void alvr_send_tracking(ulong pollTimestampNs, AlvrDeviceMotion[] motions,
             ulong motionCount, IntPtr handSkeletons, IntPtr eyeGazes);
 
-        // The library keeps the Android context for the life of the process (it cannot be released through the C API),
-        // so the global reference is made once and reused by every Start: no leak per Start.
-        private static bool _contextGiven;
+        // One global reference to the activity for the life of the process: no leak per Start. It has to be handed over again on
+        // every Start, because alvr_destroy() releases the library's Android context (c_api.rs) and using it unset aborts the app.
+        private static IntPtr _activityRef;
+        private static volatile bool _contextSet;
 #endif
 
         private static readonly float[] RefreshRates = new float[1];
@@ -121,15 +122,18 @@ namespace DiyVr.PcVr
             if (_started || _stopping) return false;
             try
             {
-                if (!_contextGiven)
+                if (_activityRef == IntPtr.Zero)
                 {
                     using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                     using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
                     {
-                        IntPtr context = AndroidJNI.NewGlobalRef(activity.GetRawObject());
-                        alvr_initialize_android_context(AndroidJNI.GetJavaVM(), context);
+                        _activityRef = AndroidJNI.NewGlobalRef(activity.GetRawObject());
                     }
-                    _contextGiven = true;
+                }
+                if (!_contextSet) // setting it twice without a destroy in between aborts too
+                {
+                    alvr_initialize_android_context(AndroidJNI.GetJavaVM(), _activityRef);
+                    _contextSet = true;
                 }
                 RefreshRates[0] = refreshRate;
                 GCHandle pin = GCHandle.Alloc(RefreshRates, GCHandleType.Pinned);
@@ -167,7 +171,7 @@ namespace DiyVr.PcVr
             _stopping = true;
             var worker = new Thread(() =>
             {
-                try { alvr_pause(); alvr_destroy(); }
+                try { alvr_pause(); alvr_destroy(); _contextSet = false; }
                 catch (Exception) { }
                 finally { _stopping = false; }
             });
