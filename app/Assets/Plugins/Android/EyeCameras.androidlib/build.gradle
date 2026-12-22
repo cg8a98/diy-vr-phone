@@ -1,0 +1,42 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.diyvr.eyecameras"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    // Own build.gradle means Gradle's default layout (src/main/...) applies, so list the folders explicitly.
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+            jniLibs.srcDirs = ["$buildDir/uvc/jni"]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// UVCAndroid (Apache 2.0, https://github.com/shiyinghan/UVCAndroid) with libusb (LGPL 2.1+, kept as its own .so),
+// libuvc and libyuv (BSD), libjpeg-turbo (BSD / IJG / zlib). We take only its Java classes and its ARM64 libraries,
+// NOT the AAR itself: the AAR's manifest asks for microphone and all-files access, and it pulls in libraries we don't use.
+configurations { uvcAar }
+
+def uvcUnpack = tasks.register('uvcUnpack', Sync) {
+    from({ zipTree(configurations.uvcAar.singleFile) }) {
+        include 'classes.jar', 'jni/arm64-v8a/*.so'
+    }
+    into "$buildDir/uvc"
+}
+preBuild.dependsOn uvcUnpack
+
+dependencies {
+    uvcAar 'com.herohan:UVCAndroid:1.0.13@aar'
+    implementation files("$buildDir/uvc/classes.jar") { builtBy uvcUnpack }
+}

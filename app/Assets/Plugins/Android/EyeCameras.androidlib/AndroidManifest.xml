@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticket 8.2, USB eye cameras. No permission and no activity filter on purpose: plugging a camera in must never open
+     the app by itself. Android's own "allow this USB device" question appears only after eye cameras are switched on.
+     usb.host is not "required": the app works without it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+</manifest>
