@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using DiyVr.AppWindows;
 using DiyVr.Home;
 using DiyVr.HomeSpaceFeature;
+using DiyVr.Keyboard;
 using DiyVr.Notifications;
 using DiyVr.Room;
 using DiyVr.Thermal;
@@ -26,6 +27,7 @@ namespace DiyVr.Tests.HomeTiles
             ThermalGovernorBootstrap.RegisterTiles();
             AppWindowsBootstrap.Register();
             HomeSpaceBootstrap.RegisterTiles();
+            KeyboardBootstrap.RegisterTiles();
         }
 
         [SetUp]

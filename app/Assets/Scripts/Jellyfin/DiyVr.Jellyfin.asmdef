@@ -8,6 +8,7 @@
         "DiyVr.Movies",
         "DiyVr.Movies.Player",
         "DiyVr.Ui",
+        "DiyVr.Keyboard",
         "DiyVr.Home.Registry"
     ],
     "includePlatforms": [],

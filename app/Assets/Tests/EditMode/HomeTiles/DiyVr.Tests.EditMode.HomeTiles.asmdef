@@ -13,6 +13,7 @@
         "DiyVr.Thermal",
         "DiyVr.AppWindows",
         "DiyVr.HomeSpace",
+        "DiyVr.Keyboard",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
