@@ -14,6 +14,7 @@ android {
             manifest.srcFile 'AndroidManifest.xml'
             java.srcDirs = ['java']
             jniLibs.srcDirs = ["$buildDir/uvc/jni"]
+            assets.srcDirs = ['assets'] // licence notices travel inside the APK
         }
     }
 
@@ -28,7 +29,18 @@ android {
 // NOT the AAR itself: the AAR's manifest asks for microphone and all-files access, and it pulls in libraries we don't use.
 configurations { uvcAar }
 
+// The AAR holds native code that handles the eye pictures: only this exact file is accepted.
+def uvcSha256 = '4f1295a6c6b5e8590fb7dde3c60f30a94166db45c2d07efa63c85d5da8bfff17'
+
 def uvcUnpack = tasks.register('uvcUnpack', Sync) {
+    doFirst {
+        def aar = configurations.uvcAar.singleFile
+        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(aar.bytes).encodeHex().toString()
+        if (actual != uvcSha256) {
+            throw new GradleException("UVCAndroid AAR checksum differs: expected ${uvcSha256}, got ${actual} (${aar}). " +
+                    "Do not build with this file unless you have checked where it comes from.")
+        }
+    }
     from({ zipTree(configurations.uvcAar.singleFile) }) {
         include 'classes.jar', 'jni/arm64-v8a/*.so'
     }

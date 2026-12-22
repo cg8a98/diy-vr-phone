@@ -21,6 +21,12 @@ namespace DiyVr.Eyes.Cameras
         readonly long[] sideNumber = new long[2];
 
         public bool Running { get; private set; }
+
+        /// <summary>
+        /// The time now, in seconds, on the clock of <see cref="EyeFrame.Time"/>: the phone's monotonic clock (Java
+        /// System.nanoTime), NOT Time.realtimeSinceStartup. A picture's age is Now - frame.Time. 0 while off.
+        /// </summary>
+        public double Now => driver != null ? driver.Now : 0;
         public string Status => controller != null ? controller.Status : status;
         public string ShortStatus => controller != null ? controller.ShortStatus : "Off";
 
@@ -82,7 +88,7 @@ namespace DiyVr.Eyes.Cameras
             if (!driver.TryCopy(slot, last, ref frame, out long number, out double time)) return false;
             if (number != javaNumber[s]) { javaNumber[s] = number; sideNumber[s]++; }
             frame.Number = sideNumber[s];
-            frame.Time = time;
+            frame.Time = time; // the phone's monotonic clock, NOT Time.realtimeSinceStartup: compare with Now
             return true;
         }
 

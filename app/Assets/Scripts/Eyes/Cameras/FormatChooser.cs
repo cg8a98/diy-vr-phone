@@ -34,18 +34,20 @@ namespace DiyVr.Eyes.Cameras
         }
 
         /// <summary>
-        /// Best first. Order: a size near 320x240 to 640x480; then the higher rate (up to 60); then MJPEG (needs far less of
+        /// Best first. All modes up to 60 come before any faster one (some modules only offer 100 or 120 at a size; those
+        /// are the fallback, slowest first). Up to 60 the order is: a size near 320x240 to 640x480; then the higher rate (up to 60); then MJPEG (needs far less of
         /// the cable); then the smaller picture. Only one rate per size and type is kept, the next entry is the fallback
         /// when a camera gives no picture.
         /// </summary>
         public static List<StreamMode> Rank(List<StreamMode> modes)
         {
-            var usable = new List<StreamMode>();
-            foreach (var m in modes)
-                if (m.Fps <= MaxFps) usable.Add(m);
+            var usable = new List<StreamMode>(modes);
             usable.Sort((a, b) =>
             {
-                int c = SizeClass(a).CompareTo(SizeClass(b));
+                bool aFast = a.Fps > MaxFps, bFast = b.Fps > MaxFps;
+                int c = aFast.CompareTo(bFast);
+                if (c == 0 && aFast) c = a.Fps.CompareTo(b.Fps);
+                if (c == 0) c = SizeClass(a).CompareTo(SizeClass(b));
                 if (c == 0) c = b.Fps.CompareTo(a.Fps);
                 if (c == 0) c = (b.Type == StreamMode.Mjpeg).CompareTo(a.Type == StreamMode.Mjpeg);
                 if (c == 0) c = (a.Width * a.Height).CompareTo(b.Width * b.Height);

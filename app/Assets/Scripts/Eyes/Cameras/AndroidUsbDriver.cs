@@ -33,6 +33,13 @@ namespace DiyVr.Eyes.Cameras
         readonly SlotView[] slots = { new SlotView(), new SlotView() };
         readonly StreamMode[] modes = new StreamMode[2];
 
+        readonly AndroidJavaClass system = new AndroidJavaClass("java.lang.System");
+        readonly IntPtr nanoTime;
+        readonly jvalue[] noArgs = new jvalue[0];
+
+        /// <summary>Seconds on System.nanoTime, the clock the pictures are stamped with.</summary>
+        public double Now => AndroidJNI.CallStaticLongMethod(system.GetRawClass(), nanoTime, noArgs) * 1e-9;
+
         public AndroidUsbDriver()
         {
             using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
@@ -40,6 +47,7 @@ namespace DiyVr.Eyes.Cameras
             host = new AndroidJavaObject("com.diyvr.eyecameras.EyeCameraHost", activity, listener);
             latest = AndroidJNI.GetMethodID(host.GetRawClass(), "latest", "(IJ)J");
             latestNanos = AndroidJNI.GetMethodID(host.GetRawClass(), "latestNanos", "(I)J");
+            nanoTime = AndroidJNI.GetStaticMethodID(system.GetRawClass(), "nanoTime", "()J");
         }
 
         public void Start() => host.Call("start");
@@ -148,6 +156,7 @@ namespace DiyVr.Eyes.Cameras
             }
             catch (Exception) { /* closing anyway */ }
             host.Dispose();
+            system.Dispose();
         }
     }
 }

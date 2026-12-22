@@ -59,6 +59,16 @@ namespace DiyVr.Tests.EyeCameras
         }
 
         [Test]
+        public void FasterModesAreTheFallback()
+        {
+            var ranked = FormatChooser.Rank(FormatChooser.Parse("7:640:480:120,100;7:320:240:120;5:1280:800:10"));
+            Assert.AreEqual("YUYV 1280x800 10 fps", ranked[0].ToString());
+            Assert.AreEqual("MJPEG 640x480 100 fps", ranked[1].ToString());
+            Assert.AreEqual("MJPEG 320x240 120 fps", ranked[2].ToString());
+            Assert.AreEqual(3, ranked.Count);
+        }
+
+        [Test]
         public void NoCameraMeansNothingIsAsked()
         {
             Devices();

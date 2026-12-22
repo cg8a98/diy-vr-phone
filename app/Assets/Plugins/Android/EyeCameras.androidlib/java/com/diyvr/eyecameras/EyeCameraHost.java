@@ -156,7 +156,7 @@ public final class EyeCameraHost {
                         frame.get(s.back, 0, s.back.length);
                         byte[] t = s.front; s.front = s.back; s.back = t;
                         s.number = frames.incrementAndGet();
-                        s.nanos = System.nanoTime();
+                        s.nanos = System.nanoTime(); // monotonic clock, not Unity's time
                     }
                 } catch (Throwable ignored) { /* drop this picture */ }
             }, UVCCamera.PIXEL_FORMAT_NV21);
