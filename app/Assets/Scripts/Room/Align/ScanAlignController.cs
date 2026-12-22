@@ -1,6 +1,6 @@
-using DiyVr.Home;
 using System.IO;
 using DiyVr.Core;
+using DiyVr.Home;
 using DiyVr.Passthrough;
 using DiyVr.Stereo;
 using DiyVr.Updater;
