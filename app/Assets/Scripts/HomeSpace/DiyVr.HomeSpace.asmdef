@@ -1,0 +1,31 @@
+{
+    "name": "DiyVr.HomeSpace",
+    "rootNamespace": "DiyVr.HomeSpaceFeature",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Home.Registry",
+        "DiyVr.Ui",
+        "DiyVr.Interaction",
+        "DiyVr.AppWindows",
+        "DiyVr.Notifications",
+        "DiyVr.Passthrough",
+        "DiyVr.Room.RoomFrame",
+        "DiyVr.Room.ScanLoad",
+        "DiyVr.Room.Align",
+        "DiyVr.Room.Reskin",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Player",
+        "DiyVr.PcVr",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
