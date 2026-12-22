@@ -91,6 +91,12 @@ jobs:
           key: mediapipe-0.16.3-${{ hashFiles('scripts/fetch-mediapipe.sh') }}
       - name: Fetch MediaPipe package and hand model
         run: scripts/fetch-mediapipe.sh
+      - name: ALVR client core (PC game streaming), optional
+        # Restores libalvr_client_core.so if the "ALVR client core" workflow has built it on main. A miss is fine: the app then shows "not available".
+        uses: actions/cache/restore@v4
+        with:
+          path: app/Assets/Plugins/Android/libs/arm64-v8a/libalvr_client_core.so
+          key: alvr-client-core-${{ hashFiles('scripts/build-alvr-client-core.sh') }}
       - name: Library cache key
         id: libkey
         # hashFiles() is evaluated again in the cache's post step, after the build has filled the workspace, and
