@@ -1,6 +1,7 @@
 using System;
 using DiyVr.Diagnostics;
 using DiyVr.Hands;
+using DiyVr.Power;
 using DiyVr.Stereo;
 using UnityEngine;
 
@@ -32,6 +33,8 @@ namespace DiyVr.Thermal
         private const string PrefKey = "thermal.governor.on";
 
         private static readonly ThermalGovernorLogic Logic = new ThermalGovernorLogic();
+        private static readonly HalfRateLogic Half = new HalfRateLogic();
+        private static bool _lastHalf;
         private static readonly ThermalCapabilities CapabilitiesInstance = new ThermalCapabilities();
         private static bool _on = true;
         private static bool _prefLoaded;
@@ -51,6 +54,9 @@ namespace DiyVr.Thermal
         /// <summary>0 = full quality ... 4 = lowest load. Always 0 while the governor is off.</summary>
         public static int Level { get { return IsOn ? Logic.Level : 0; } }
 
+        /// <summary>True while the last-resort 30 fps cap is on.</summary>
+        public static bool HalfRate { get { return IsOn && Half.Engaged && !BusyRegistry.Any; } }
+
         /// <summary>Short text such as "Heat: step 2, hands 15/s, picture 85%".</summary>
         public static string Status { get { return _status; } }
 
@@ -59,8 +65,10 @@ namespace DiyVr.Thermal
         /// <summary>A few words for the home menu tile.</summary>
         public static string ShortStatus
         {
-            get { return BuildShortStatus(IsOn, _status == NoSensorStatus, Level); }
+            get { return HalfRate ? HalfRateShortStatus : BuildShortStatus(IsOn, _status == NoSensorStatus, Level); }
         }
+
+        public const string HalfRateShortStatus = "On, 30 fps (hot)";
 
         /// <summary>Pure so it can be tested.</summary>
         public static string BuildShortStatus(bool on, bool noSensor, int level)
@@ -112,7 +120,7 @@ namespace DiyVr.Thermal
                 PlayerPrefs.Save();
             }
             catch (Exception) { }
-            if (!on) Logic.Reset();
+            if (!on) { Logic.Reset(); Half.Reset(); _lastHalf = false; }
             RebuildText();
             Raise();
         }
@@ -149,10 +157,12 @@ namespace DiyVr.Thermal
                 return 0;
             }
             Logic.Update(now, input);
+            Half.Update(now, Logic.Level, Logic.ForecastSevere, Logic.Hot, BusyRegistry.Any);
             RebuildText();
-            if (Logic.Level != _lastLevel)
+            if (Logic.Level != _lastLevel || HalfRate != _lastHalf)
             {
                 _lastLevel = Logic.Level;
+                _lastHalf = HalfRate;
                 Raise();
             }
             return Logic.Level;
@@ -169,6 +179,10 @@ namespace DiyVr.Thermal
         public static void ResetForTests()
         {
             Logic.Reset();
+            Half.Reset();
+            _lastHalf = false;
+            BusyRegistry.Clear();
+            PowerLimits.Clear();
             _on = true;
             _prefLoaded = true;
             _lastLevel = 0;
@@ -206,6 +220,7 @@ namespace DiyVr.Thermal
             else
             {
                 _status = ThermalLevels.Describe(Logic.Level);
+                if (HalfRate) _status += ", very hot: " + HalfRateLogic.FrameCap + " fps";
             }
             _headroomText = float.IsNaN(_lastHeadroom)
                 ? "headroom n/a"

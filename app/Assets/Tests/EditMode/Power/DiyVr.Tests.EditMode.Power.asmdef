@@ -1,0 +1,30 @@
+{
+    "name": "DiyVr.Tests.EditMode.Power",
+    "rootNamespace": "DiyVr.Tests.Power",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Power",
+        "DiyVr.Power.Shared",
+        "DiyVr.Thermal",
+        "DiyVr.Tracking",
+        "DiyVr.Room.Depth",
+        "DiyVr.Ui",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

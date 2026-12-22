@@ -217,6 +217,7 @@ namespace DiyVr.Tracking
             bool tracking = ArTracking();
             double now = Time.unscaledTimeAsDouble;
             History.OnFrame(now, tracking, tracking ? string.Empty : NotTrackingReasonLabel(), t.position, t.rotation);
+            _tracker.FrameCap = Application.targetFrameRate;
             _tracker.Update(now, t.position, t.rotation, tracking);
             if (_tracker.HasPose) transform.SetPositionAndRotation(_tracker.Position, _tracker.Rotation);
         }

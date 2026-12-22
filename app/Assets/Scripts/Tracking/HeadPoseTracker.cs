@@ -7,7 +7,7 @@ namespace DiyVr.Tracking
     [Serializable]
     public sealed class HeadPoseSettings
     {
-        [Tooltip("Prediction horizon in seconds: about one frame plus pipeline latency. Default 20 ms.")]
+        [Tooltip("Prediction horizon in seconds at 60 fps: one frame plus pipeline latency. Default 20 ms. Longer frames add to it.")]
         public float predictionSeconds = 0.020f;
         [Tooltip("Position cutoff at rest (Hz). Lower = steadier but laggier when slow.")]
         public float positionMinCutoff = 1.5f;
@@ -34,6 +34,11 @@ namespace DiyVr.Tracking
         private readonly OneEuroRotationFilter _rotFilter = new OneEuroRotationFilter();
         private readonly PoseExtrapolator _extrap = new PoseExtrapolator();
 
+        private readonly DisplayTimeEstimator _frames = new DisplayTimeEstimator();
+        /// <summary>How fast the horizon may change (seconds per second), so a frame-rate switch never makes the world jump.</summary>
+        public const float HorizonSlewPerSecond = 0.04f;
+
+        private float _horizon = float.NaN;
         private bool _hasPose;
         private bool _tracking = true;
         private double _lastTime;
@@ -54,6 +59,11 @@ namespace DiyVr.Tracking
         public Vector3 Position { get { return _outPos; } }
         public Quaternion Rotation { get { return _outRot; } }
 
+        /// <summary>The app's frame cap in frames per second (0 or less = none).</summary>
+        public int FrameCap { get; set; }
+        /// <summary>Prediction horizon used for the newest pose, in seconds.</summary>
+        public float Horizon { get { return float.IsNaN(_horizon) ? Settings.predictionSeconds : _horizon; } }
+
         /// <summary>
         /// Feeds one frame. When <paramref name="tracking"/> is false the raw pose is ignored and the last output is held.
         /// </summary>
@@ -67,6 +77,7 @@ namespace DiyVr.Tracking
                     // The pose may have jumped while lost: start clean.
                     _posFilter.Reset(); _rotFilter.Reset(); _extrap.Clear();
                     _hasTimeBase = false;
+                    _frames.Clear();
                 }
                 var handler = TrackingChanged;
                 if (handler != null) handler(tracking);
@@ -78,6 +89,7 @@ namespace DiyVr.Tracking
             _lastTime = time;
             _hasTimeBase = true;
             _hasPose = true;
+            UpdateHorizon(dt);
 
             if (Settings.bypass)
             {
@@ -88,10 +100,21 @@ namespace DiyVr.Tracking
             Vector3 fp = _posFilter.Filter(rawPosition, dt);
             Quaternion fr = _rotFilter.Filter(rawRotation, dt);
             _extrap.AddSample(time, fp, fr);
-            _extrap.Predict(Settings.predictionSeconds, out _outPos, out _outRot);
+            _extrap.Predict(_horizon, out _outPos, out _outRot);
         }
 
         private bool _hasTimeBase;
+
+        // The set value is right for 60 fps; a longer or shorter frame shifts it by the difference.
+        private void UpdateHorizon(float dt)
+        {
+            _frames.Add(dt);
+            float target = Settings.predictionSeconds + (_frames.FrameSeconds(FrameCap) - DisplayTimeEstimator.DefaultFrame);
+            target = Mathf.Max(0f, target);
+            _horizon = float.IsNaN(_horizon)
+                ? target
+                : Mathf.MoveTowards(_horizon, target, HorizonSlewPerSecond * Mathf.Min(dt, 0.1f));
+        }
 
         private void ApplySettings()
         {
