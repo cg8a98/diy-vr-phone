@@ -89,6 +89,16 @@ namespace DiyVr.Tests.ModelViewing
             Assert.IsNotNull(_viewer.Model, _viewer.Message);
         }
 
+        // Every button and line of both panels is shown in full.
+        private void AssertNothingCut()
+        {
+            foreach (var panel in new[] { _viewer.Library.Panel, _viewer.Part.Panel })
+            {
+                foreach (var e in panel.GetComponentsInChildren<UiButton>(true)) Assert.AreEqual(e.Text, e.MainText.text);
+                foreach (var l in panel.GetComponentsInChildren<UiLabel>(true)) Assert.AreEqual(l.Text, l.MainText.text);
+            }
+        }
+
         private Bounds Shown() { return _viewer.Model.Content.GetComponentInChildren<MeshRenderer>().bounds; }
 
         [Test]
@@ -131,6 +141,11 @@ namespace DiyVr.Tests.ModelViewing
             Assert.Less(_viewer.Model.Material.color.a, 1f);
             Press(_viewer.Part.Surface); // no planes here: says so, moves nothing
             StringAssert.Contains("No table", _viewer.Part.Message.Text);
+            AssertNothingCut();
+            foreach (var unit in _viewer.Part.Units) { Press(unit); AssertNothingCut(); }
+            foreach (var scale in _viewer.Part.Scales) { Press(scale); AssertNothingCut(); }
+            Press(_viewer.Part.Ruler);
+            AssertNothingCut();
         }
 
         [Test]
@@ -174,6 +189,7 @@ namespace DiyVr.Tests.ModelViewing
             Assert.IsTrue(_viewer.Library.Panel.IsShown);
             Press(_viewer.Library.DeleteButton);
             Assert.AreEqual("Really delete?", _viewer.Library.DeleteButton.Text);
+            AssertNothingCut();
             Assert.AreEqual(1, new ModelStore(_dir).List().Count);
             Press(_viewer.Library.DeleteButton);
             Assert.AreEqual(0, new ModelStore(_dir).List().Count);
@@ -183,9 +199,6 @@ namespace DiyVr.Tests.ModelViewing
         [Test]
         public void BrokenFile_SaysWhy()
         {
-            var cut = new byte[120];
-            System.Array.Copy(TestShapes.Binary(TestShapes.Corner), cut, 84);
-            cut[80] = 0;
             _picker.Data = TestShapes.Bytes("solid x\nfacet\n");
             _viewer.Open();
             Press(_viewer.Library.PickButton);
@@ -193,6 +206,7 @@ namespace DiyVr.Tests.ModelViewing
             RunUntilLoaded();
             Assert.IsNull(_viewer.Model);
             StringAssert.Contains("cut short", _viewer.Library.Message.Text);
+            AssertNothingCut();
             Assert.IsFalse(BusyRegistry.Any);
         }
 

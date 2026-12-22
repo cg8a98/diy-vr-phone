@@ -37,9 +37,9 @@ namespace DiyVr.Models
                     cls.CallStatic("start", activity, destPath, maxBytes);
                 return true;
             }
-            catch (System.Exception e)
+            catch (System.Exception)
             {
-                error = "Could not open the file picker (" + e.GetType().Name + ").";
+                error = "Could not open the file picker.";
                 return false;
             }
         }

@@ -106,7 +106,7 @@ public class ModelPickerActivity extends Activity {
         }
         final String dest = destPath;
         if (dest.isEmpty()) {
-            fail("The app was restarted while choosing. Try again.");
+            fail("App restarted while choosing. Try again.");
             finish();
             return;
         }

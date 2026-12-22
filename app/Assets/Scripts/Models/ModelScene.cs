@@ -107,10 +107,10 @@ namespace DiyVr.Models
                 model.Size = stl.Size;
                 model.Triangles = stl.Triangles;
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 model.Unload();
-                model.Error = e.Message;
+                model.Error = "Could not show this part.";
             }
             return model;
         }
@@ -136,11 +136,11 @@ namespace DiyVr.Models
                 if (ok) Measure(model);
                 else model.Error = "Could not read this .glb file.";
                 if (model.Error == null && model.Triangles == 0) model.Error = "The file has no triangles.";
-                if (model.Error == null && model.Triangles > ModelLimits.MaxTriangles) model.Error = ModelLimits.TooManyText(model.Triangles);
+                if (model.Error == null && model.Triangles > ModelLimits.MaxTriangles) model.Error = ModelLimits.TooManyText;
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                model.Error = "Could not read this .glb file (" + e.GetType().Name + ").";
+                model.Error = "Could not read this .glb file.";
             }
             if (model.Error != null) model.Unload();
             return model;

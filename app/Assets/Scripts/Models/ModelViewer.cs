@@ -201,8 +201,8 @@ namespace DiyVr.Models
             PartPanel.Mark(Part.Units, ModelUnits.UnitLabels, Model.IsGlb ? (int)StlUnit.Metre : Unit);
             PartPanel.Mark(Part.Scales, ModelUnits.RatioLabels, Ratio);
             Part.Colour.Text = ModelLook.ColourNames[_colour];
-            Part.SeeThrough.Text = _seeThrough ? "See-through" : "Solid";
-            Part.Ruler.Text = RulerOn ? "Ruler: on" : "Ruler: off";
+            Part.SeeThrough.Text = _seeThrough ? "See-thru" : "Solid";
+            Part.Ruler.Text = RulerOn ? "Ruler on" : "Ruler off";
         }
 
         private static void Show(UiPanel p, bool shown)
@@ -222,7 +222,7 @@ namespace DiyVr.Models
                 _store.PrepareIncoming();
                 _picking = _picker.Start(_store.IncomingPath, ModelLimits.MaxFileBytes, out error);
             }
-            catch (Exception e) { error = "Could not prepare the folder (" + e.GetType().Name + ")."; }
+            catch (Exception) { error = "Could not prepare the model folder."; }
             _message = _picking ? "Choose an .stl or .glb on the phone screen" : error;
             Refresh();
         }
@@ -284,7 +284,7 @@ namespace DiyVr.Models
                 return glb ? new Read { Glb = bytes } : new Read { Stl = StlParser.Parse(bytes) };
             }
             catch (OutOfMemoryException) { return new Read { Error = "Not enough memory for this file." }; }
-            catch (Exception e) { return new Read { Error = "Could not read the file (" + e.GetType().Name + ")." }; }
+            catch (Exception) { return new Read { Error = "Could not read the file." }; }
         }
 
         private void PollLoading()
@@ -474,7 +474,7 @@ namespace DiyVr.Models
             if (!hidden) UpdateMove(deltaTime);
         }
 
-        // "Hold: move" works like an app window's Move button: hold A or a pinch on it and look around.
+        // "Move" works like an app window's Move button: hold A or a pinch on it and look around.
         private void UpdateMove(float deltaTime)
         {
             UiInput input = UiInput.Instance;

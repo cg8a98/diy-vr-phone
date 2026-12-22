@@ -26,7 +26,7 @@ namespace DiyVr.Models
                 i++;
                 while (i < json.Length && char.IsWhiteSpace(json[i])) i++;
                 if (i >= json.Length || json[i] != '"' || !ReadString(json, ref i).StartsWith("data:", StringComparison.Ordinal))
-                    return "This .glb needs other files. Save it as one .glb.";
+                    return "This .glb needs other files. Not loaded.";
             }
             return null;
         }

@@ -11,6 +11,7 @@
         "DiyVr.BigScreen",
         "DiyVr.Movies",
         "DiyVr.Movies.Player",
+        "DiyVr.Movies.Screen",
         "glTFast",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems",

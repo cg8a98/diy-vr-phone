@@ -22,7 +22,7 @@ namespace DiyVr.Tests.ModelViewing
             Vector3 o = new Vector3(-5, -15, -10), x = new Vector3(5, -15, -10), y = new Vector3(-5, -15, 10), z = new Vector3(-5, 15, -10);
             // First face in the file is O, Y, X: two corners are swapped to keep the outside outside.
             Near(o, v[0]); Near(x, v[1]); Near(y, v[2]);
-            Near(z, v[5 - 1], "the 30 long leg points up");
+            Near(z, v[4], "the 30 long leg points up");
 
             // Unity's own rule: cross(b - a, c - a) points out of the part, on every face.
             Vector3 inside = (o + x + y + z) / 4f;
@@ -87,8 +87,8 @@ namespace DiyVr.Tests.ModelViewing
         [Test]
         public void TooManyTriangles_IsRefused()
         {
-            StringAssert.Contains("limit", StlParser.Parse(TestShapes.Binary(TestShapes.Corner), 3).Error);
-            StringAssert.Contains("limit", StlParser.Parse(TestShapes.Bytes(TestShapes.Ascii(TestShapes.Corner)), 3).Error);
+            StringAssert.Contains("300,000", StlParser.Parse(TestShapes.Binary(TestShapes.Corner), 3).Error);
+            StringAssert.Contains("300,000", StlParser.Parse(TestShapes.Bytes(TestShapes.Ascii(TestShapes.Corner)), 3).Error);
             Assert.IsNull(StlParser.Parse(TestShapes.Binary(TestShapes.Corner), 4).Error);
         }
     }

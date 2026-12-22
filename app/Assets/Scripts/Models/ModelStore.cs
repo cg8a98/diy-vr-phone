@@ -86,16 +86,18 @@ namespace DiyVr.Models
                 }
                 string name = SafeName(displayName);
                 string path = Path.Combine(_dir, name + (glb ? ".glb" : ".stl"));
-                if (File.Exists(path)) File.Delete(path);
+                // One entry per name, whichever format it had before.
+                File.Delete(Path.Combine(_dir, name + ".stl"));
+                File.Delete(Path.Combine(_dir, name + ".glb"));
                 File.Move(IncomingPath, path);
                 Touch(path);
                 Trim();
                 entry = new ModelEntry { Name = name, Path = path, IsGlb = glb, Bytes = new FileInfo(path).Length };
                 return true;
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                error = "Could not keep the file (" + e.GetType().Name + ")."; // the message could contain the name
+                error = "Could not keep the file."; // the exception text could contain the name
                 return false;
             }
         }

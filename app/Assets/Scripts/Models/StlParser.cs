@@ -14,11 +14,7 @@ namespace DiyVr.Models
         public const long MaxFileBytes = 80L * 1024 * 1024;
 
         public static string TooBigText { get { return "File is over " + MaxFileBytes / (1024 * 1024) + " MB. Save it coarser."; } }
-        public static string TooManyText(long triangles)
-        {
-            return "Too detailed: " + triangles.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
-                   " triangles (limit 300,000). Save it coarser.";
-        }
+        public const string TooManyText = "Over 300,000 triangles. Save it coarser.";
     }
 
     public sealed class StlResult
@@ -91,7 +87,7 @@ namespace DiyVr.Models
         private static StlResult ParseBinary(byte[] data, int maxTriangles)
         {
             int count = (data.Length - Header) / Record; // from the length, not from the header
-            if (count > maxTriangles) return Fail(ModelLimits.TooManyText(count));
+            if (count > maxTriangles) return Fail(ModelLimits.TooManyText);
             var vertices = new List<Vector3>(count * 3);
             int dropped = 0;
             for (int t = 0; t < count; t++)
@@ -129,7 +125,7 @@ namespace DiyVr.Models
                 }
                 else if (Is(data, start, length, "endloop"))
                 {
-                    if (++seen > maxTriangles) return Fail(ModelLimits.TooManyText(seen));
+                    if (++seen > maxTriangles) return Fail(ModelLimits.TooManyText);
                     if (corner != 3 || !Add(vertices, corners[0], corners[1], corners[2])) dropped++;
                     corner = 0;
                 }

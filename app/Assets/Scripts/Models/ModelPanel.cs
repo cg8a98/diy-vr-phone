@@ -8,7 +8,7 @@ namespace DiyVr.Models
     /// <summary>The list of kept models.</summary>
     public sealed class LibraryPanel
     {
-        public const float Width = 1.1f;
+        public const float Width = 1.6f;
 
         public readonly UiPanel Panel;
         public readonly UiLabel Message;
@@ -32,7 +32,7 @@ namespace DiyVr.Models
     /// <summary>The controls of the part that is shown.</summary>
     public sealed class PartPanel
     {
-        public const float Width = 1.1f;
+        public const float Width = 1.6f;
 
         public readonly UiPanel Panel;
         public readonly UiLabel Name, Size, Note, Message;
@@ -59,18 +59,18 @@ namespace DiyVr.Models
                 int n = i;
                 Scales[i] = Panel.AddButton(ModelUnits.RatioLabels[i], () => scale(n), 4, i);
             }
-            TurnLeft = Panel.AddButton("Turn left", () => turn(-1), 3, 0);
-            TurnRight = Panel.AddButton("Turn right", () => turn(1), 3, 1);
+            TurnLeft = Panel.AddButton("< Turn", () => turn(-1), 3, 0);
+            TurnRight = Panel.AddButton("Turn >", () => turn(1), 3, 1);
             Tip = Panel.AddButton("Tip", tip, 3, 2);
-            Move = Panel.AddButton("Hold: move", null, 3, 0); // held, not clicked: ModelViewer reads it
-            Surface = Panel.AddButton("On table/floor", surface, 3, 1);
+            Move = Panel.AddButton("Move", null, 3, 0); // held, not clicked: ModelViewer reads it
+            Surface = Panel.AddButton("On table", surface, 3, 1);
             Reset = Panel.AddButton("Reset", reset, 3, 2);
             Colour = Panel.AddButton("Colour", colour, 3, 0);
             SeeThrough = Panel.AddButton("Solid", seeThrough, 3, 1);
-            Ruler = Panel.AddButton("Ruler: off", ruler, 3, 2);
+            Ruler = Panel.AddButton("Ruler off", ruler, 3, 2);
             Models = Panel.AddButton("Models", models, 3, 0);
-            Remove = Panel.AddButton("Remove part", remove, 3, 1);
-            Hide = Panel.AddButton("Hide panel", hide, 3, 2);
+            Remove = Panel.AddButton("Remove", remove, 3, 1);
+            Hide = Panel.AddButton("Hide", hide, 3, 2);
             Panel.Finish();
         }
 

@@ -10,7 +10,7 @@ namespace DiyVr.Models
     /// <summary>Units, display scale and the size text. Pure.</summary>
     public static class ModelUnits
     {
-        public static readonly string[] UnitLabels = { "mm", "cm", "inch", "m" };
+        public static readonly string[] UnitLabels = { "mm", "cm", "in", "m" };
         private static readonly float[] Metres = { 0.001f, 0.01f, 0.0254f, 1f };
 
         public static readonly float[] Ratios = { 0.5f, 1f, 2f, 5f };
