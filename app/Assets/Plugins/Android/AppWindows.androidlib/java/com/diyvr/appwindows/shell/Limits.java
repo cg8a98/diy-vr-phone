@@ -30,12 +30,15 @@ final class Limits {
                 || code == 81 || code == 92 || code == 93 || code == 111 || code == 112 || code == 122 || code == 123;
     }
 
-    /** Printable ASCII, newline, tab and backspace. */
+    /**
+     * Length and no control characters except newline, tab and backspace. Which characters have a key is decided while
+     * typing ({@link TextPlan}).
+     */
     static boolean text(String s) {
         if (s == null || s.isEmpty() || s.length() > MAX_TEXT) return false;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (!((c >= 32 && c <= 126) || c == '\n' || c == '\t' || c == '\b')) return false;
+            if (Character.isISOControl(c) && c != '\n' && c != '\t' && c != '\b') return false;
         }
         return true;
     }

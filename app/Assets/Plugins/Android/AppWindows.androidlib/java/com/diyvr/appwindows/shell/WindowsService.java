@@ -128,16 +128,53 @@ public final class WindowsService extends Binder {
 
     /** Typed as key presses of the virtual keyboard's layout. The text itself is never put into a reply or a log. */
     private synchronized String text(int id, String s) throws Exception {
-        if (!Limits.text(s)) return Wire.fail(7, "only plain keyboard characters can be typed");
+        if (!Limits.text(s)) return Wire.fail(7, "that text is too long or cannot be typed");
         if (displays[id] == null || input == null) return Wire.fail(7, "no screen or no input service");
-        KeyEvent[] events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(s.toCharArray());
-        if (events == null) return Wire.fail(7, "these characters have no key");
-        long now = SystemClock.uptimeMillis();
-        for (KeyEvent e : events) {
-            input.send(new KeyEvent(now, now, e.getAction(), e.getKeyCode(), 0, e.getMetaState(), KeyCharacterMap.VIRTUAL_KEYBOARD,
-                    0, 0, InputDevice.SOURCE_KEYBOARD), displays[id].displayId);
+        VirtualKeys keys = new VirtualKeys();
+        TextPlan plan = TextPlan.of(s, keys);
+        for (TextPlan.Step step : plan.steps) {
+            if (step.deadKey >= 0) {
+                int code = step.deadKey >>> 8, meta = keys.meta(step.deadKey & 0xFF);
+                send(id, KeyEvent.ACTION_DOWN, code, meta);
+                send(id, KeyEvent.ACTION_UP, code, meta);
+            }
+            KeyEvent[] events = keys.map.getEvents(new char[] {step.c});
+            if (events == null) continue; // cannot happen: the plan only holds characters with a key
+            for (KeyEvent e : events) send(id, e.getAction(), e.getKeyCode(), e.getMetaState());
         }
-        return Wire.ok(7, "typed");
+        if (plan.skipped == 0) return Wire.ok(7, "typed");
+        return Wire.fail(7, plan.steps.isEmpty() ? "These characters have no key" : "Some characters have no key and were left out");
+    }
+
+    private void send(int id, int action, int keyCode, int meta) throws Exception {
+        long now = SystemClock.uptimeMillis();
+        input.send(new KeyEvent(now, now, action, keyCode, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0,
+                InputDevice.SOURCE_KEYBOARD), displays[id].displayId);
+    }
+
+    /** The virtual keyboard's layout, as {@link TextPlan} asks about it. A dead key is packed as keyCode &lt;&lt; 8 | modifier. */
+    private static final class VirtualKeys implements TextPlan.Keys {
+        private static final int ALT = KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON;
+        private static final int SHIFT = KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON;
+        private static final int[] METAS = {ALT, ALT | SHIFT, 0, SHIFT};
+        final KeyCharacterMap map = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD);
+
+        int meta(int index) { return METAS[index]; }
+
+        @Override public boolean direct(char c) { return map.getEvents(new char[] {c}) != null; }
+
+        @Override public int deadKey(char accented, char base) {
+            for (int m = 0; m < METAS.length; m++) {
+                for (int code = KeyEvent.KEYCODE_0; code <= KeyEvent.KEYCODE_PLUS; code++) {
+                    if (!Limits.key(code)) continue;
+                    int value = map.get(code, METAS[m]);
+                    if ((value & KeyCharacterMap.COMBINING_ACCENT) == 0) continue;
+                    int accent = value & KeyCharacterMap.COMBINING_ACCENT_MASK;
+                    if (KeyCharacterMap.getDeadChar(accent, base) == accented) return code << 8 | m;
+                }
+            }
+            return -1;
+        }
     }
 
     /** "tasks=N;secure=N" for one display. Slow (runs system reports), so the lock is only held to read the display id. */

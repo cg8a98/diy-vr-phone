@@ -78,7 +78,7 @@ namespace DiyVr.AppWindows
     public static class InputRules
     {
         public const int MaxText = 256;
-        public const int KeyBack = 4;
+        public const int KeyBack = 4, KeyLeft = 21, KeyRight = 22, KeyEnter = 66, KeyBackspace = 67;
 
         public static bool IsPackageName(string s)
         {
@@ -101,11 +101,15 @@ namespace DiyVr.AppWindows
                 || (k >= 66 && k <= 77) || k == 81 || k == 92 || k == 93 || k == 111 || k == 112 || k == 122 || k == 123;
         }
 
+        /// <summary>
+        /// Up to 256 characters and no control characters except newline, tab and backspace. Whether a character has a key
+        /// is the phone's business: it types what it can and says when some were left out.
+        /// </summary>
         public static bool IsTypeable(string s)
         {
             if (string.IsNullOrEmpty(s) || s.Length > MaxText) return false;
             foreach (char c in s)
-                if (!((c >= ' ' && c <= '~') || c == '\n' || c == '\t' || c == '\b')) return false;
+                if (char.IsControl(c) && c != '\n' && c != '\t' && c != '\b') return false;
             return true;
         }
     }
@@ -311,7 +315,8 @@ namespace DiyVr.AppWindows
         // "step:state:text"
         private static bool IsOk(string wire) { return wire != null && wire.IndexOf(":ok:", StringComparison.Ordinal) == 1; }
 
-        private static string Text(string wire)
+        /// <summary>The message part of a "step:state:text" answer.</summary>
+        public static string Text(string wire)
         {
             if (string.IsNullOrEmpty(wire)) return "no answer";
             string[] parts = wire.Split(new[] { ':' }, 3);

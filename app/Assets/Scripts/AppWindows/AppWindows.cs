@@ -59,11 +59,18 @@ namespace DiyVr.AppWindows
 
         public static void CloseAll() { if (_manager != null) _manager.CloseAll(); }
 
-        /// <summary>Types into the window looked at last. Plain ASCII only. False when nothing can take it.</summary>
+        /// <summary>Types into the window looked at last (characters with no key are left out and the window says so). False when nothing can take it.</summary>
         public static bool SendText(string text) { return _manager != null && _manager.SendText(text); }
 
         /// <summary>One Android key code (typing and navigation keys only) to the window looked at last.</summary>
         public static bool SendKey(int keyCode) { return _manager != null && _manager.SendKey(keyCode); }
+
+        /// <summary>The same for one window by number (see <see cref="Windows"/>).</summary>
+        public static bool SendText(int id, string text) { return _manager != null && _manager.SendText(id, text); }
+        public static bool SendKey(int id, int keyCode) { return _manager != null && _manager.SendKey(id, keyCode); }
+
+        /// <summary>Opens the VR keyboard typing into that window (its Keyboard button does the same).</summary>
+        public static bool OpenKeyboard(int id) { return _manager != null && _manager.OpenKeyboard(id); }
 
         /// <summary>Short text for the tile.</summary>
         public static string Status
