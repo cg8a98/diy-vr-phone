@@ -186,6 +186,13 @@ namespace DiyVr.Room
             _held = 0f;
             _fired = false;
         }
+
+        /// <summary>The button is somebody else's: no hold counts until it has been let go.</summary>
+        public void Block()
+        {
+            _held = 0f;
+            _fired = true;
+        }
     }
 
     /// <summary>

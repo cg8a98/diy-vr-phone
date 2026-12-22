@@ -131,6 +131,13 @@ namespace DiyVr.Room
         private bool _longFired;
         private float _held;
 
+        /// <summary>The press is somebody else's: nothing fires until the button has been let go.</summary>
+        public void Block()
+        {
+            _down = true;
+            _longFired = true;
+        }
+
         public ScanButtonEvent Update(bool pressed, float deltaTime)
         {
             if (pressed)

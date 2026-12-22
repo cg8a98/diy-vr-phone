@@ -28,6 +28,12 @@ namespace DiyVr.Movies
         /// <summary>True while both shoulder buttons are held.</summary>
         public bool ModifierHeld { get; private set; }
 
+        /// <summary>True while any button the chord uses is still down (as of the last <see cref="Update"/>).</summary>
+        public bool CommandHeld
+        {
+            get { return _prev.A || _prev.B || _prev.X || _prev.Y || _prev.DpadLeft || _prev.DpadRight || _prev.DpadUp || _prev.DpadDown; }
+        }
+
         public ChordCommand Update(PadSnapshot now)
         {
             ModifierHeld = now.LeftShoulder && now.RightShoulder;

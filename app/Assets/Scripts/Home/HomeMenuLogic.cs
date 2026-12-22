@@ -55,9 +55,12 @@ namespace DiyVr.Home
         public float Held { get { return _held; } }
 
         /// <summary>Call every frame. Returns true once, on the frame the hold completes.</summary>
-        public bool Update(bool pinching, bool lookingAtInteractive, float deltaTime)
+        /// <param name="taken">Somebody else is using input (or the menu is open): this pinch is used up and cannot
+        /// open the menu, also after they let go.</param>
+        public bool Update(bool pinching, bool lookingAtInteractive, float deltaTime, bool taken = false)
         {
             if (!pinching) { _held = 0f; _fired = false; return false; }
+            if (taken) { _held = 0f; _fired = true; return false; }
             if (_fired) return false;
             if (lookingAtInteractive) { _held = 0f; return false; }
             _held += deltaTime;

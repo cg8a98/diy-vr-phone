@@ -100,4 +100,25 @@ namespace DiyVr.Experiments
             Target = next;
         }
     }
+
+    /// <summary>
+    /// Decides which pinches the five-button test scores. A pinch on a button counts at once. A pinch on nothing is a
+    /// miss only if it was short (held, it opens the home menu). Pinches on other things, or while another feature has
+    /// the input, do not count. Pure.
+    /// </summary>
+    public sealed class PinchScorer
+    {
+        public const int Nothing = -2;
+        public const int Miss = -1;
+
+        private readonly DiyVr.Core.ShortPinch _miss = new DiyVr.Core.ShortPinch();
+
+        /// <summary>Call every frame. Returns the button to score (0..n-1), <see cref="Miss"/> or <see cref="Nothing"/>.</summary>
+        public int Update(bool started, bool pinching, int gazedButton, bool gazeOnOtherThing, bool taken, float deltaTime)
+        {
+            bool miss = _miss.Update(pinching, taken || gazeOnOtherThing || gazedButton >= 0, deltaTime);
+            if (started && !taken && gazedButton >= 0) return gazedButton;
+            return miss ? Miss : Nothing;
+        }
+    }
 }

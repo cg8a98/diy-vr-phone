@@ -35,6 +35,7 @@ namespace DiyVr.AppWindows
         private string _shown = string.Empty;
         private float _nextLookup;
         private readonly PinchFeed _pinch = new PinchFeed();
+        private readonly ShortPinch _tapPinch = new ShortPinch(float.MaxValue);
         private HandTrackingService _hands;
 
         public static AppWindowTrial Create(IAppWindowHost host, TrialLog log)
@@ -149,7 +150,9 @@ namespace DiyVr.AppWindows
             // A pinch released on the window is a tap (same pinch feed the UI kit uses).
             if (_hands != null) _pinch.Update(_hands.ResultVersion, _hands.LatestHands, _hands.LatestSlots, _hands.LatestFrame.Intrinsics, now);
             else if (_pinch.Pinching) _pinch.Reset();
-            if (!typing && _pinch.Ended && mapped && stepsDone && !_tap.Active)
+            // A pinch that began under the keyboard or the home menu is not a tap, even if they are gone when it ends.
+            bool tapped = _tapPinch.Update(_pinch.Pinching, typing || HomeMenu.IsOpen || ControllerModal.IsOwnedByOther(this), Time.unscaledDeltaTime);
+            if (tapped && mapped && stepsDone && !_tap.Active)
             {
                 TouchOp pdown = _tap.Begin(px, py, now);
                 _host.BeginTouch(pdown.Action, pdown.X, pdown.Y);

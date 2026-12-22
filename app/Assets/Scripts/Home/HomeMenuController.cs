@@ -128,6 +128,8 @@ namespace DiyVr.Home
 
             if (_logic.IsOpen)
             {
+                // A pinch that is still held when the menu closes must not open it again.
+                _hold.Update(UiInput.Instance != null && UiInput.Instance.PinchHeld, false, 0f, true);
                 if (padFree && pad.buttonEast.wasPressedThisFrame) { Close(); return; } // B = back
                 if (HomeMenu.Version != _shownVersion) RebuildRows();
                 if (Time.unscaledTime >= _nextRefresh)
@@ -143,7 +145,7 @@ namespace DiyVr.Home
             var input = UiInput.EnsureExists();
             if (_gaze == null) Head();
             bool onInteractive = _gaze != null && _gaze.CurrentTarget != null;
-            if (_hold.Update(input.PinchHeld, onInteractive || ControllerModal.IsOpen, Time.unscaledDeltaTime)) Open();
+            if (_hold.Update(input.PinchHeld, onInteractive, Time.unscaledDeltaTime, ControllerModal.IsOpen)) Open();
         }
 
         private void RebuildRows()

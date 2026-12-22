@@ -200,7 +200,8 @@ namespace DiyVr.Room
         private void HandlePad(float now)
         {
             var pad = Gamepad.current;
-            if (pad == null || GestureArbiter.Shared.LensToolOpen)
+            // The keyboard, an app window, align mode and the cinema chord keep the D-pad to themselves.
+            if (pad == null || GestureArbiter.Shared.LensToolOpen || ControllerModal.IsOpen)
             {
                 _leftDownAt = -1f;
                 return;

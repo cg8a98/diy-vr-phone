@@ -33,6 +33,7 @@ namespace DiyVr.Room
 
         private readonly AlignHoldLogic _hold = new AlignHoldLogic();
         private readonly AlignButtons _buttons = new AlignButtons();
+        private bool _releasePending;
         private readonly ScanGhost _ghost = new ScanGhost();
 
         private ScanAlignStore _store;
@@ -163,9 +164,15 @@ namespace DiyVr.Room
         private void HandlePad(float deltaTime)
         {
             Gamepad pad = Gamepad.current;
-            if (pad == null || GestureArbiter.Shared.LensToolOpen || UpdatePrompt.IsOpen)
+            if (_releasePending && !SaveOrCancelHeld(pad))
             {
-                _hold.Reset();
+                _releasePending = false;
+                ControllerModal.Release(this);
+            }
+            // D-pad UP held on the keyboard, on an app window or in the cinema chord must not open align mode.
+            if (pad == null || GestureArbiter.Shared.LensToolOpen || UpdatePrompt.IsOpen || ControllerModal.IsOwnedByOther(this))
+            {
+                _hold.Block();
                 _buttons.Block();
                 return;
             }
@@ -217,6 +224,7 @@ namespace DiyVr.Room
             _world = new ScanPose(_root.transform.position, _root.transform.eulerAngles.y);
             _before = _world;
             _aligning = true;
+            _releasePending = false;
             ControllerModal.Take(this);
             _buttons.Block();
             _ghost.Show(_root);
@@ -299,10 +307,17 @@ namespace DiyVr.Room
         private void EndAlign()
         {
             _aligning = false;
-            ControllerModal.Release(this);
+            // Keep the controller until A / B are let go, so the press that saved does nothing else.
+            _releasePending = SaveOrCancelHeld(Gamepad.current);
+            if (!_releasePending) ControllerModal.Release(this);
             _ghost.Restore();
             _hold.Reset();
             if (_passthrough != null && !_passthroughWasOn) _passthrough.SetManual(false);
+        }
+
+        private static bool SaveOrCancelHeld(Gamepad pad)
+        {
+            return pad != null && (pad.buttonSouth.isPressed || pad.buttonEast.isPressed);
         }
 
         private void Apply(ScanPose world)

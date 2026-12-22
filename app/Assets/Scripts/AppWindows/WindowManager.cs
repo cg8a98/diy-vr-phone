@@ -420,7 +420,7 @@ namespace DiyVr.AppWindows
 
             var back = onPicture != null ? onPicture : onBar;
             if (pad != null && back != null && CanInput(back) && pad.buttonEast.wasPressedThisFrame) _backend.Key(back.Id, InputRules.KeyBack);
-            else if (pad != null && back == null && Launcher != null && Launcher.Panel.IsShown && target != null
+            else if (!HomeMenu.IsOpen && pad != null && back == null && Launcher != null && Launcher.Panel.IsShown && target != null
                      && target.transform.IsChildOf(Launcher.transform) && pad.buttonEast.wasPressedThisFrame) Launcher.Panel.Hide();
 
             if (mapped && pad != null && !_pinchTouch.Active && !_tap.Active)

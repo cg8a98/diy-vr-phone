@@ -1,5 +1,8 @@
 using System;
+using DiyVr.Core;
+using DiyVr.Home;
 using DiyVr.Stereo;
+using DiyVr.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -9,7 +12,7 @@ namespace DiyVr.Updater
     /// <summary>
     /// The head-locked update prompt (world-space canvas 1.9 m ahead, in front of the 2.0 m panels).
     /// While it is showing, <see cref="IsOpen"/> is true and GamepadControls hands A/B to it instead of
-    /// the lens tool / cube actions. A = install, B = later, one finger tap on the screen = install.
+    /// the lens tool / cube actions. A = install, B = later, one finger tap on the screen = install. See <see cref="Answerable"/> for who wins.
     /// </summary>
     public sealed class UpdatePrompt : MonoBehaviour
     {
@@ -27,6 +30,8 @@ namespace DiyVr.Updater
         private Text _label;
         private string _text = string.Empty;
         private bool _buttonsActive;
+        private readonly PromptButtons _buttons = new PromptButtons();
+        private readonly PromptTap _tap = new PromptTap();
 
         /// <summary>Shows the prompt. <paramref name="buttonsActive"/> false while downloading (status text only).</summary>
         public void Show(string text, bool buttonsActive)
@@ -40,6 +45,8 @@ namespace DiyVr.Updater
         public void Hide()
         {
             IsOpen = false;
+            _buttons.Update(false, false, false, 0f);
+            _tap.Reset();
             if (_panel != null) _panel.SetActive(false);
         }
 
@@ -52,22 +59,40 @@ namespace DiyVr.Updater
                 if (!_panel.activeSelf) _panel.SetActive(true);
                 _label.text = _text;
             }
-            if (!_buttonsActive) return;
-
             var pad = Gamepad.current;
-            if (pad != null)
-            {
-                if (pad.buttonSouth.wasPressedThisFrame) { Fire(InstallPressed); return; }
-                if (pad.buttonEast.wasPressedThisFrame) { Fire(LaterPressed); return; }
-            }
+            // L1 + R1 held is the cinema chord: its A / B are not ours, even before the cinema has taken the controller.
+            bool chord = pad != null && pad.leftShoulder.isPressed && pad.rightShoulder.isPressed;
+            bool answerable = Answerable(_buttonsActive, chord);
+            if (_label != null && _buttonsActive && !answerable) _label.text = _text + "\n" + WaitText;
+
+            PromptAnswer answer = _buttons.Update(answerable && pad != null,
+                pad != null && pad.buttonSouth.isPressed, pad != null && pad.buttonEast.isPressed, Time.unscaledDeltaTime);
+            if (answer == PromptAnswer.Install) { Fire(InstallPressed); return; }
+            if (answer == PromptAnswer.Later) { Fire(LaterPressed); return; }
+
             var screen = Touchscreen.current;
-            if (screen != null && screen.primaryTouch.press.wasPressedThisFrame && screen.touches.Count > 0)
+            if (screen == null || !_buttonsActive || GestureArbiter.Shared.LensToolOpen) { _tap.Reset(); return; }
+            int down = 0;
+            bool began = false;
+            for (int i = 0; i < screen.touches.Count; i++)
             {
-                // One finger only: the 2- and 3-finger gestures belong to other features.
-                int down = 0;
-                for (int i = 0; i < screen.touches.Count; i++) if (screen.touches[i].press.isPressed) down++;
-                if (down == 1) Fire(InstallPressed);
+                if (screen.touches[i].press.isPressed) down++;
+                if (screen.touches[i].press.wasPressedThisFrame) began = true;
             }
+            if (_tap.Update(began, down, Time.unscaledDeltaTime)) Fire(InstallPressed);
+        }
+
+        public const string WaitText = "(First close the menu or keyboard and look away from windows and buttons.)";
+
+        /// <summary>
+        /// The prompt is last in line: it takes A and B only when nothing else could want them (no feature holds the
+        /// controller, no home menu, no accuracy check, gaze not on a button, cinema chord not held). It never takes the
+        /// controller itself, so everything else keeps working until it is answered.
+        /// </summary>
+        public static bool Answerable(bool buttonsActive, bool chordHeld)
+        {
+            return buttonsActive && !chordHeld && !ControllerModal.IsOpen && !HomeMenu.IsOpen && !ActionClaim.Claimed
+                   && !UiInput.GazeOnUi;
         }
 
         private static void Fire(Action a) { if (a != null) a(); }
