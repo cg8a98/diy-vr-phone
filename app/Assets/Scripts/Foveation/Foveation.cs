@@ -13,8 +13,9 @@ namespace DiyVr.Foveation
     public static class Foveation
     {
         public const string PrefsKey = "diyvr.foveation.level";
+        public const FoveationLevel DefaultLevel = FoveationLevel.Low;
 
-        /// <summary>The owner's choice (saved). Before he picks one it is the calculated default.</summary>
+        /// <summary>The owner's choice (saved). Low until he picks one.</summary>
         public static FoveationLevel Level
         {
             get
@@ -24,9 +25,6 @@ namespace DiyVr.Foveation
             }
         }
 
-        /// <summary>Set by the runner from the active lens profile.</summary>
-        public static FoveationLevel DefaultLevel { get; internal set; }
-
         /// <summary>What is applied right now (heat may raise it, a film or PC game switches it off).</summary>
         public static FoveationLevel Effective { get; internal set; }
 
@@ -35,6 +33,9 @@ namespace DiyVr.Foveation
 
         /// <summary>False once the phone turned out not to support it, or after a GL error.</summary>
         public static bool Supported { get { return Failure == null; } }
+
+        /// <summary>The extra eye texture scale wanted now; the thermal applier and the runner both pass it to the rig.</summary>
+        public static float RenderScale { get; internal set; } = 1f;
 
         /// <summary>Null, "Not supported" or "Off after error".</summary>
         public static string Failure { get; internal set; }
@@ -79,7 +80,8 @@ namespace DiyVr.Foveation
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            DefaultLevel = Effective = FoveationLevel.Off;
+            Effective = FoveationLevel.Off;
+            RenderScale = 1f;
             Failure = null;
             Status = "Off";
             HeatStep = 0;

@@ -15,7 +15,8 @@ namespace DiyVr.Thermal
         {
             DiyVr.Foveation.Foveation.HeatStep = level; // coarser picture edges before a smaller picture
             if (hands != null) hands.MaxRate = PowerLimits.CombineRate(ThermalLevels.HandLimiterRate(level), PowerLimits.HandRateCap);
-            if (rig != null) rig.ResolutionScale = Mathf.Min(ThermalLevels.ResolutionScale(level), PowerLimits.ResolutionCap);
+            if (rig != null) rig.SetScales(Mathf.Min(ThermalLevels.ResolutionScale(level), PowerLimits.ResolutionCap),
+                DiyVr.Foveation.Foveation.RenderScale);
             ApplyFrameCap(level, halfRate);
         }
 

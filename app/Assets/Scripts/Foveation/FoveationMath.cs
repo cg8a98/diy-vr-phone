@@ -29,6 +29,9 @@ namespace DiyVr.Foveation
 
     public static class FoveationMath
     {
+        /// <summary>Eye textures grow by this while foveation works: a sharper middle for about the same cost.</summary>
+        public const float SharpScale = 1.3f;
+
         /// <summary>The sharp area is this much smaller (in angle) while it follows the eyes.</summary>
         public const float FollowScale = 0.75f;
 
@@ -103,39 +106,11 @@ namespace DiyVr.Foveation
             return Math.Sqrt(Math.Max(0.0, (sum - root) / 2.0));
         }
 
-        /// <summary>True when every coarsened spot of the screen still gets at least one texture pixel per screen pixel.</summary>
-        public static bool HiddenByScreen(EyeGeometry g, FoveationLevel level, float renderScale)
-        {
-            const int n = 24;
-            FoveationParams p = Params(g, level, Vector2.zero);
-            for (int j = 0; j <= n; j++)
-            {
-                for (int i = 0; i <= n; i++)
-                {
-                    double x = g.RelLeft + (g.RelRight - g.RelLeft) * i / n;
-                    double y = g.RelBottom + (g.RelTop - g.RelBottom) * j / n;
-                    Vector2 uv = StereoGeometry.ScreenToTextureUV(g, x, y);
-                    if (uv.x < 0f || uv.x > 1f || uv.y < 0f || uv.y > 1f) continue; // drawn black
-                    double density = p.Density(uv.x * 2 - 1, uv.y * 2 - 1);
-                    if (density < 0.999 && density * TexelsPerScreenPixel(g, x, y, renderScale) < 1.0) return false;
-                }
-            }
-            return true;
-        }
-
-        /// <summary>Low when the screen cannot show what Low removes, otherwise Off.</summary>
-        public static FoveationLevel DefaultLevel(StereoParams p, float renderScale)
-        {
-            bool hidden = HiddenByScreen(StereoGeometry.ComputeEye(p, EyeSide.Left), FoveationLevel.Low, renderScale)
-                && HiddenByScreen(StereoGeometry.ComputeEye(p, EyeSide.Right), FoveationLevel.Low, renderScale);
-            return hidden ? FoveationLevel.Low : FoveationLevel.Off;
-        }
-
-        /// <summary>The least level a heat step asks for (step 2 is where the picture gets smaller).</summary>
+        /// <summary>The least level a heat step asks for.</summary>
         public static FoveationLevel HeatFloor(int heatStep)
         {
             if (heatStep <= 0) return FoveationLevel.Off;
-            return heatStep == 1 ? FoveationLevel.Low : FoveationLevel.Medium;
+            return FoveationLevel.Medium;
         }
 
         /// <summary>Film or PC game: off (small text near the edge). Otherwise the owner's level, raised by heat.</summary>
@@ -144,6 +119,15 @@ namespace DiyVr.Foveation
             if (mediaShown) return FoveationLevel.Off;
             var floor = HeatFloor(heatStep);
             return floor > chosen ? floor : chosen;
+        }
+
+        /// <summary>
+        /// The extra eye texture scale. Only once foveation is known to work, never for a film or PC game, never for an
+        /// owner who chose Off, and not on the old lens correction (its middle has spare pixels already).
+        /// </summary>
+        public static float RenderScale(bool working, FoveationLevel chosen, bool mediaShown, bool oldLens)
+        {
+            return working && !mediaShown && !oldLens && chosen != FoveationLevel.Off ? SharpScale : 1f;
         }
 
         public static FoveationLevel Next(FoveationLevel level)

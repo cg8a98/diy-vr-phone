@@ -130,7 +130,7 @@ namespace DiyVr.PcVr
             if (AlvrNative.IsBusy) return;
             _pendingStart = false;
             uint w = 1280, h = 1440;
-            if (_rig != null) { Vector2Int s = _rig.EyeTextureSize; w = (uint)Mathf.Max(64, s.x); h = (uint)Mathf.Max(64, s.y); }
+            if (_rig != null) { Vector2Int s = _rig.UnsharpenedEyeSize; w = (uint)Mathf.Max(64, s.x); h = (uint)Mathf.Max(64, s.y); }
             if (AlvrNative.Start(w, h, StreamRefreshRate))
             {
                 _haveOrigin = false;

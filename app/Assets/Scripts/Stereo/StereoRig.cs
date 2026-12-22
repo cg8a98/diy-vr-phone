@@ -26,9 +26,10 @@ namespace DiyVr.Stereo
         private Mesh _leftMesh, _rightMesh;
         private int _builtW, _builtH;
         private LensProfile _runtimeDefault;
-        private float _resolutionScale = 1f;
+        private float _resolutionScale = 1f, _sharpScale = 1f;
 
         public const float MinResolutionScale = 0.5f;
+        public const float MaxSharpScale = 1.5f;
 
         public Camera LeftEye { get { return _left; } }
         public Camera RightEye { get { return _right; } }
@@ -62,17 +63,40 @@ namespace DiyVr.Stereo
             get { return _leftRt != null ? new Vector2Int(_leftRt.width, _leftRt.height) : Vector2Int.zero; }
         }
 
+        /// <summary>Extra pixels bought back by foveated drawing (ticket 9.1), 1 to 1.5. Multiplies the other scales.</summary>
+        public float SharpScale { get { return _sharpScale; } }
+
+        /// <summary>Eye picture size without <see cref="SharpScale"/>: what a PC should stream.</summary>
+        public Vector2Int UnsharpenedEyeSize
+        {
+            get
+            {
+                var s = EyeTextureSize;
+                return new Vector2Int(Mathf.RoundToInt(s.x / _sharpScale), Mathf.RoundToInt(s.y / _sharpScale));
+            }
+        }
+
         /// <summary>The two eye render textures, or null before the first build.</summary>
         public RenderTexture LeftTexture { get { return _leftRt; } }
         public RenderTexture RightTexture { get { return _rightRt; } }
 
         public void SetResolutionScale(float scale)
         {
-            if (float.IsNaN(scale)) return;
-            scale = Mathf.Clamp(scale, MinResolutionScale, 1f);
-            if (Mathf.Approximately(scale, _resolutionScale)) return;
-            _resolutionScale = scale;
+            SetScales(scale, _sharpScale);
+        }
+
+        /// <summary>Sets both scales with at most one new pair of textures. True when new ones were made.</summary>
+        public bool SetScales(float resolution, float sharp)
+        {
+            if (float.IsNaN(resolution) || float.IsNaN(sharp)) return false;
+            resolution = Mathf.Clamp(resolution, MinResolutionScale, 1f);
+            sharp = Mathf.Clamp(sharp, 1f, MaxSharpScale);
+            if (Mathf.Approximately(resolution, _resolutionScale) && Mathf.Approximately(sharp, _sharpScale)) return false;
+            _resolutionScale = resolution;
+            _sharpScale = sharp;
+            if (_leftRt == null || _rightRt == null) return false;
             RecreateEyeTextures();
+            return true;
         }
 
         /// <summary>Gives both eyes new textures of the current size (heat steps, foveation switched off).</summary>
@@ -97,7 +121,7 @@ namespace DiyVr.Stereo
         private void ComputeEyeSize(LensProfile lens, out int eyeW, out int eyeH)
         {
             float longSide = Mathf.Max(_builtW, _builtH), shortSide = Mathf.Max(1, Mathf.Min(_builtW, _builtH));
-            float s = lens.renderScale * _resolutionScale;
+            float s = lens.renderScale * _resolutionScale * _sharpScale;
             eyeW = Mathf.Max(16, Mathf.RoundToInt(longSide * 0.5f * s));
             eyeH = Mathf.Max(16, Mathf.RoundToInt(shortSide * s));
         }

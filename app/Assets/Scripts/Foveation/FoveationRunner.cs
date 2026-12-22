@@ -22,7 +22,12 @@ namespace DiyVr.Foveation
         private int _leftName, _rightName;
         private FoveationLevel _applied = FoveationLevel.Off;
         private FoveationParams _sentLeft, _sentRight;
-        private bool _enabledOnTextures, _resend, _timing;
+        private bool _enabledOnTextures, _resend, _timing, _working;
+        private float _mediaEnded = -100f;
+        private bool _wasMedia;
+
+        /// <summary>The bigger picture comes back this long after a film or game, so a flickering stream does not flap it.</summary>
+        public const float BoostAgainSeconds = 2f;
         private GazeBlend _gaze;
         private string _line = string.Empty;
 
@@ -93,14 +98,20 @@ namespace DiyVr.Foveation
                 _nextRigLookup = Time.unscaledTime + 1f;
                 _rig = FindFirstObjectByType<StereoRig>();
                 if (_rig == null) return;
-                var profile = _rig.ActiveProfile;
-                Foveation.DefaultLevel = FoveationMath.DefaultLevel(profile.ToParams(), profile.renderScale);
             }
 
             bool film = Cinema.PlaybackActive, game = PcPicture.Shown;
-            Foveation.Effective = FoveationMath.Effective(Foveation.Level, Foveation.HeatStep, film || game);
+            bool media = film || game;
+            if (_wasMedia && !media) _mediaEnded = Time.unscaledTime;
+            _wasMedia = media;
+            Foveation.Effective = FoveationMath.Effective(Foveation.Level, Foveation.HeatStep, media);
             CheckNative();
-            Drive(Foveation.Supported ? Foveation.Effective : FoveationLevel.Off);
+
+            var profile = _rig.ActiveProfile;
+            Foveation.RenderScale = FoveationMath.RenderScale(_working && Foveation.Supported, Foveation.Level,
+                media || Time.unscaledTime - _mediaEnded < BoostAgainSeconds, profile.ToParams().ReversedLens);
+            bool fresh = _rig.SetScales(_rig.ResolutionScale, Foveation.RenderScale);
+            Drive(Foveation.Supported ? Foveation.Effective : FoveationLevel.Off, fresh);
             Foveation.UpdateStatus(film, game);
 
             if (Time.unscaledTime >= _nextText && Time.unscaledTime < _overlayWantedUntil)
@@ -115,6 +126,7 @@ namespace DiyVr.Foveation
         {
             if (!Foveation.Supported || !_enabledOnTextures) return;
             int status = FoveationNative.Status;
+            if (status == FoveationNative.StatusOk) _working = true;
             if (status == FoveationNative.StatusUnsupported) Foveation.Failure = "Not supported";
             else if (status == FoveationNative.StatusError)
             {
@@ -123,14 +135,14 @@ namespace DiyVr.Foveation
             }
         }
 
-        private void Drive(FoveationLevel level)
+        private void Drive(FoveationLevel level, bool freshTextures)
         {
             if (level == FoveationLevel.Off)
             {
                 if (_enabledOnTextures)
                 {
-                    // The extension cannot be switched off on a texture, so the eyes get new ones.
-                    _rig.RecreateEyeTextures();
+                    // The extension cannot be switched off on a texture, so the eyes get new ones (once per change).
+                    if (!freshTextures) _rig.RecreateEyeTextures();
                     _enabledOnTextures = false;
                     _left = _right = null;
                 }

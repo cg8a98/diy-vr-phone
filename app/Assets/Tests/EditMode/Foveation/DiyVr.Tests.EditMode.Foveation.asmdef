@@ -4,6 +4,8 @@
     "references": [
         "DiyVr.Runtime",
         "DiyVr.Foveation",
+        "DiyVr.Foveation.Eyes",
+        "DiyVr.Eyes.App",
         "DiyVr.Debug",
         "DiyVr.Home.Registry",
         "DiyVr.Thermal",
