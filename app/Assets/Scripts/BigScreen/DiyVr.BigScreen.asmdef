@@ -1,0 +1,29 @@
+{
+    "name": "DiyVr.BigScreen",
+    "rootNamespace": "DiyVr.BigScreen",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.AppWindows",
+        "DiyVr.PcVr",
+        "DiyVr.Interaction",
+        "DiyVr.Ui",
+        "DiyVr.Home.Registry",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Screen",
+        "DiyVr.Movies.Player",
+        "DiyVr.Passthrough",
+        "DiyVr.Hands",
+        "DiyVr.Power.Shared",
+        "Unity.XR.ARFoundation",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

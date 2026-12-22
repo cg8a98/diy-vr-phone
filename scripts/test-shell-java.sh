@@ -6,6 +6,8 @@ src=app/Assets/Plugins/Android/AppWindows.androidlib/java/com/diyvr/appwindows
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 javac -encoding UTF-8 -d "$out" \
-    "$src/SafeTask.java" "$src/shell/Limits.java" "$src/shell/WindowProbe.java" "$src/shell/TextPlan.java" \
+    "$src/SafeTask.java" "$src/shell/Limits.java" "$src/shell/WindowProbe.java" "$src/shell/TextPlan.java" "$src/shell/PadReport.java" \
+    scripts/java-tests/PadReportChecks.java \
     scripts/java-tests/SafeTaskCheck.java scripts/java-tests/ShellTests.java
 java -cp "$out" com.diyvr.appwindows.shell.ShellTests
+java -cp "$out" com.diyvr.appwindows.shell.PadReportChecks

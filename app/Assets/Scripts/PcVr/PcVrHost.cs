@@ -63,6 +63,11 @@ namespace DiyVr.PcVr
             }
         }
         public event System.Action<PcVrState> StateChanged;
+        /// <summary>Raised just before PC VR switches the camera view, hand tracking and plane detection off.</summary>
+        public static event System.Action EnteringGameMode;
+        public static void AnnounceGameMode() { var h = EnteringGameMode; if (h != null) h(); }
+        /// <summary>True while PC VR mode is on (searching, connecting or streaming).</summary>
+        public bool IsRunning { get { return _machine.IsActive; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -113,6 +118,7 @@ namespace DiyVr.PcVr
 
             _rig = FindFirstObjectByType<StereoRig>();
             _head = FindFirstObjectByType<HeadPoseDriver>();
+            AnnounceGameMode(); // whoever switched those off must put them back first
             _gameMode.Enter();
             _pendingStart = true;
             TryNativeStart();
