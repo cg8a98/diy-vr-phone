@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Unity, ARCore and MediaPipe share this context and Unity caches GL state, so every piece of state touched here is
  * saved first and put back afterwards.
  */
-final class GlBlitter {
+public final class GlBlitter {
     private static final String VERTEX =
             "#version 300 es\n"
             + "layout(location=0) in vec2 aPos;\n"
@@ -67,15 +67,15 @@ final class GlBlitter {
     private SurfaceTexture surfaceTexture;
     private Surface surface;
 
-    Surface getSurface() { return surface; }
-    int getOutTexture() { return outTexture; }
-    int getOutWidth() { return outWidth; }
-    int getOutHeight() { return outHeight; }
-    int getTextureVersion() { return textureVersion; }
-    boolean isReady() { return surface != null; }
+    public Surface getSurface() { return surface; }
+    public int getOutTexture() { return outTexture; }
+    public int getOutWidth() { return outWidth; }
+    public int getOutHeight() { return outHeight; }
+    public int getTextureVersion() { return textureVersion; }
+    public boolean isReady() { return surface != null; }
 
     /** Creates the GL objects and the SurfaceTexture. Returns an error text, or null on success. */
-    String init(Handler handler) {
+    public String init(Handler handler) {
         State saved = State.save(this);
         try {
             GLES20.glGetError();
@@ -129,7 +129,7 @@ final class GlBlitter {
     }
 
     /** Makes the output texture the given size (a new texture, so the C# side wraps it again). */
-    void setOutputSize(int width, int height) {
+    public void setOutputSize(int width, int height) {
         width = Math.max(16, Math.min(width, 4096));
         height = Math.max(16, Math.min(height, 4096));
         if (width == outWidth && height == outHeight && outTexture != 0) {
@@ -167,7 +167,7 @@ final class GlBlitter {
     }
 
     /** Draws the newest decoded frame into the output texture. Returns true when there was a new frame. */
-    boolean drawIfNewFrame() {
+    public boolean drawIfNewFrame() {
         if (surfaceTexture == null || outTexture == 0 || !frameAvailable.getAndSet(false)) {
             return false;
         }
@@ -197,7 +197,7 @@ final class GlBlitter {
         }
     }
 
-    void release() {
+    public void release() {
         if (surface != null) {
             surface.release();
             surface = null;

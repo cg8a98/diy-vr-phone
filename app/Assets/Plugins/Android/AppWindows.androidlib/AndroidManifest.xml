@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app manifest (ticket VH.2, phone app window trial).
+     - queries: lets the app see whether the Shizuku app is installed (Android 11+ hides other apps otherwise).
+     - The Shizuku provider (from the Shizuku library's own manifest) is how the Shizuku app hands our app its connection.
+     No permission is asked at start. Shizuku's own permission dialog only appears after the owner taps the trial tile. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+    </queries>
+</manifest>
