@@ -17,6 +17,7 @@ namespace DiyVr.Thermal
         private HandTrackingService _hands;
         private StereoRig _rig;
         private int _appliedLevel = -1;
+        private bool _appliedHalf;
 
         /// <summary>Set to false to skip the CSV session log (tests).</summary>
         public bool LogEnabled = true;
@@ -36,6 +37,7 @@ namespace DiyVr.Thermal
         {
             double now = Time.unscaledTimeAsDouble;
             _fps.AddFrame(Time.unscaledDeltaTime);
+            if (ThermalGovernor.HalfRate != _appliedHalf) ApplyLevel(false); // a film or game started: lift at once
             Tick(now);
         }
 
@@ -69,7 +71,8 @@ namespace DiyVr.Thermal
         {
             if (_hands == null) _hands = FindFirstObjectByType<HandTrackingService>();
             if (_rig == null) _rig = FindFirstObjectByType<StereoRig>();
-            ThermalLevelApplier.Apply(ThermalGovernor.Level, _hands, _rig);
+            _appliedHalf = ThermalGovernor.HalfRate;
+            ThermalLevelApplier.Apply(ThermalGovernor.Level, _hands, _rig, _appliedHalf);
         }
 
         private void WriteLog(double now, bool simulated)

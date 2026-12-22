@@ -6,7 +6,8 @@
         "DiyVr.Debug",
         "DiyVr.Hands",
         "DiyVr.Hands.Core",
-        "DiyVr.Home.Registry"
+        "DiyVr.Home.Registry",
+        "DiyVr.Power.Shared"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

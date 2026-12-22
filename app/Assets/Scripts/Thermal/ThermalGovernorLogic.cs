@@ -78,6 +78,9 @@ namespace DiyVr.Thermal
         /// <summary>True when the last update saw a Severe-or-worse signal.</summary>
         public bool Severe { get; private set; }
 
+        /// <summary>True when Android itself (status or headroom forecast) says Severe; battery temperature does not count.</summary>
+        public bool ForecastSevere { get; private set; }
+
         /// <summary>True when the last update saw a hot signal.</summary>
         public bool Hot { get; private set; }
 
@@ -98,7 +101,7 @@ namespace DiyVr.Thermal
         public void Reset()
         {
             Level = 0;
-            Severe = Hot = Cool = false;
+            Severe = Hot = Cool = ForecastSevere = false;
             _lastStepTime = double.NegativeInfinity;
             _lastStepUpTime = double.NegativeInfinity;
             _lastTroubleTime = double.NegativeInfinity;
@@ -145,6 +148,7 @@ namespace DiyVr.Thermal
                 && (status < 0 || status <= CoolStatusMax)
                 && (!haveHeadroom || _headroom < CoolHeadroom)
                 && (!haveBattery || _battery < CoolBatteryC);
+            ForecastSevere = status >= SevereStatus || (haveHeadroom && _headroom >= SevereHeadroom);
             Severe = severe;
             Hot = hot;
             Cool = cool;
