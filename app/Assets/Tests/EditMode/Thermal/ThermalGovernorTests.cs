@@ -26,12 +26,13 @@ namespace DiyVr.Tests.Thermal
         [Test]
         public void ShortStatus_FollowsTheSwitchAndTheStep()
         {
-            Assert.AreEqual("On", ThermalGovernor.ShortStatus);
+            Assert.AreEqual("On, no sensor", ThermalGovernor.ShortStatus, "nothing read yet");
             ThermalGovernor.Step(0, new ThermalInput(2, 0.9f, float.NaN));
             Assert.AreEqual("On, step 1 of 4", ThermalGovernor.ShortStatus);
             ThermalGovernor.Toggle();
             Assert.AreEqual("Off", ThermalGovernor.ShortStatus);
             ThermalGovernor.Toggle();
+            Assert.AreEqual("On", ThermalGovernor.ShortStatus);
             ThermalGovernor.ResetForTests();
             ThermalGovernor.Step(0, ThermalInput.None);
             Assert.AreEqual("On, no sensor", ThermalGovernor.ShortStatus);

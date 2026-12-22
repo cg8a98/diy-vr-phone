@@ -70,13 +70,13 @@ namespace DiyVr.Tests.HomeTiles
             var texts = new List<string>
             {
                 "Needs a scan", "OFF, no wall", "On, not ready", "On, something close", "Loaded", "Not locked",
-                "needs Shizuku", "start Shizuku", "needs permission", "step 5 failed", "10/10 collected", "Done: 10/10 in 59:59",
+                "needs Shizuku", "start Shizuku", "needs permission", "step 5 failed", "10/10 collected",
             };
             for (int bits = 0; bits < 32; bits++)
                 texts.Add(VrNotifications.BuildShortStatus((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0, DndState.Failed));
             for (int level = 0; level <= 4; level++) texts.Add(ThermalGovernor.BuildShortStatus(true, false, level));
             texts.Add(ThermalGovernor.BuildShortStatus(true, true, 0));
-            foreach (string s in new[] { RoomReskin.NotReadyText, "3/10 collected (paused, camera view)", "Re-skin stopped: the scan changed",
+            foreach (string s in new[] { RoomReskin.NotReadyText, "3/10 collected (paused, camera view)", "Done: 10/10 in 59:59", "Re-skin stopped: the scan changed",
                          "No free floor spots found for the collectibles", "The scan has no meshes to re-skin", "Re-skin: theme shader missing" })
                 texts.Add(ReskinBootstrap.TileText(s));
 

@@ -22,6 +22,7 @@ namespace DiyVr.Room
         {
             if (status == null) return string.Empty;
             if (status == RoomReskin.NotReadyText) return "Needs a scan";
+            if (status.StartsWith("Done: ")) return "Done in " + status.Substring(status.LastIndexOf(' ') + 1);
             if (status.EndsWith("(paused, camera view)")) return "Paused (camera)";
             if (status.StartsWith("Re-skin stopped")) return "Stopped";
             if (status.StartsWith("No free floor")) return "No free floor";
