@@ -9,7 +9,8 @@
         "DiyVr.Hands.Core",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "DiyVr.Home.Registry"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

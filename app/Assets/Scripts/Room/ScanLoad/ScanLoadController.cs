@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using DiyVr.Core;
 using DiyVr.Stereo;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -64,7 +65,11 @@ namespace DiyVr.Room
         private void Update()
         {
             Gamepad pad = Gamepad.current;
-            ScanButtonEvent ev = _button.Update(StartButtonEnabled && pad != null && pad.startButton.isPressed, Time.unscaledDeltaTime);
+            bool start = StartButtonEnabled && pad != null && pad.startButton.isPressed;
+            // Normally off (the home menu owns START). When on: not while START means something else (keyboard "Done").
+            ScanButtonEvent ev = ScanButtonEvent.None;
+            if (start && ControllerModal.BlocksHomeMenu) _button.Block();
+            else ev = _button.Update(start, Time.unscaledDeltaTime);
             if (ev == ScanButtonEvent.ShortPress) BeginPick();
             else if (ev == ScanButtonEvent.LongPress) ToggleVisible();
 

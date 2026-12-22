@@ -200,11 +200,12 @@ namespace DiyVr.Movies
         public bool AcceptsChord { get { return ControllerModal.IsOwnedBy(this) && !ControllerModal.IsOwnedByOther(this); } }
 
         /// <summary>Takes or gives back the controller as the two shoulder buttons are held. Public for tests.</summary>
-        public void UpdateModal(bool held)
+        public void UpdateModal(bool held, bool commandHeld = false)
         {
             // While the chord is held, other features ignore the buttons so A, B, X, Y and the D-pad only mean cinema.
             if (held && !ControllerModal.IsOpen) ControllerModal.Take(this);
-            else if (!held) ControllerModal.Release(this);
+            // Letting go of L1/R1 first must not turn a still-held X or Y into camera view or the lens tool.
+            else if (!held && !commandHeld) ControllerModal.Release(this);
         }
 
         // ---- per frame ------------------------------------------------------------------------------------------
@@ -220,7 +221,7 @@ namespace DiyVr.Movies
             if (readPad)
             {
                 ChordCommand cmd = _chord.Update(CinemaChord.Read(Gamepad.current));
-                UpdateModal(_chord.ModifierHeld);
+                UpdateModal(_chord.ModifierHeld, _chord.CommandHeld);
                 // Another feature (scan align, the VR keyboard) that owns the controller keeps it.
                 if (cmd != ChordCommand.None && AcceptsChord) Execute(cmd);
             }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using DiyVr.Core;
+using DiyVr.Home;
 using DiyVr.Interaction;
 using DiyVr.Ui;
 using UnityEngine;
@@ -61,7 +62,7 @@ namespace DiyVr.Room
         private ARPlaneManager _planes;
         private float _nextLookup, _nextRefresh, _messageUntil, _nextFloorTick;
         private string _message = string.Empty;
-        private bool _pinchPrev;
+        private readonly ShortPinch _pinch = new ShortPinch();
         private Vector3 _placePos, _placeFwd;
         private AccuracyLog _log;
         private string _logPath;
@@ -232,7 +233,8 @@ namespace DiyVr.Room
             else { _placePos = Vector3.zero; _placeFwd = Vector3.forward; }
             _size.Begin();
             _averager.Clear();
-            _pinchPrev = true; // the pinch that may have opened the menu tile is not a pick
+            _pinch.Spend(); // the pinch that may have opened the menu tile is not a pick
+            ActionClaim.Claim(this);
             ShowTab(_tab);
             Dirty();
         }
@@ -241,6 +243,7 @@ namespace DiyVr.Room
         {
             if (!_open) return;
             _open = false;
+            ActionClaim.Release(this);
             _measuring = false;
             if (_pa != null) { _pa.Hide(); _pb.Hide(); _pc.Hide(); }
             for (int i = 0; i < _markers.Length; i++) if (_markers[i] != null) _markers[i].SetActive(false);
@@ -289,14 +292,16 @@ namespace DiyVr.Room
         public void RunUpdate(float now, Gamepad pad)
         {
             Lookup(false);
-            bool padFree = pad != null && !ControllerModal.IsOpen;
+            // Behind the home menu (or the keyboard, an app window...) A, B and the pinch are not ours.
+            bool taken = ControllerModal.IsOpen || HomeMenu.IsOpen;
+            bool padFree = pad != null && !taken;
             if (padFree && pad.buttonEast.wasPressedThisFrame) { Close(); return; }
 
             bool pick = false;
             if (padFree && pad.buttonSouth.wasPressedThisFrame && !UiInput.GazeOnUi) pick = true;
             bool pinch = UiInput.Instance != null && UiInput.Instance.PinchHeld;
-            if (pinch && !_pinchPrev && !UiInput.GazeOnUi) pick = true;
-            _pinchPrev = pinch;
+            // A short pinch picks when let go; holding it opens the home menu.
+            if (_pinch.Update(pinch, taken || UiInput.GazeOnUi, Time.unscaledDeltaTime)) pick = true;
 
             if (_tab == Tab.Size) TickSize(now, pick);
             else if (_tab == Tab.Position) TickPosition(now, pick);

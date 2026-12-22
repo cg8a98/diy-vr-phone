@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using DiyVr.Core;
 using DiyVr.Gestures;
 using DiyVr.Hands;
+using DiyVr.Home;
 using DiyVr.Interaction;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -44,7 +46,7 @@ namespace DiyVr.Experiments.PlaceObjects
 
         private readonly PinchDetector[] _detectors = { new PinchDetector(), new PinchDetector() };
         private int _lastVersion;
-        private bool _pinchStarted;
+        private readonly ShortPinch _pinch = new ShortPinch();
 
         private bool _fiveButtonOn;
         private float _nextFiveButtonCheck;
@@ -57,18 +59,18 @@ namespace DiyVr.Experiments.PlaceObjects
         private void Update()
         {
             var pad = Gamepad.current;
-            if (pad != null && pad.dpad.down.wasPressedThisFrame) ClearAll();
+            // D-pad DOWN belongs to the keyboard, align mode, the cinema chord and the lens tool while they are up.
+            if (pad != null && pad.dpad.down.wasPressedThisFrame && !ControllerModal.IsOpen && !GestureArbiter.Shared.LensToolOpen) ClearAll();
 
             if (_hands == null) _hands = FindFirstObjectByType<HandTrackingService>();
-            _pinchStarted = false;
             FeedPinch();
         }
 
         private void LateUpdate()
         {
             if (_gaze == null) _gaze = FindFirstObjectByType<GazePointer>();
-            if (_gaze == null || !IsOn) { SetPreview(false); return; }
-            if (!EnsureAr()) { SetPreview(false); return; }
+            if (_gaze == null || !IsOn) { _pinch.Spend(); SetPreview(false); return; }
+            if (!EnsureAr()) { _pinch.Spend(); SetPreview(false); return; }
 
             if (Time.unscaledTime >= _nextFiveButtonCheck)
             {
@@ -80,7 +82,10 @@ namespace DiyVr.Experiments.PlaceObjects
             _hasHit = TryRaycast(head, out _hitPose, out _hitPlane);
             UpdatePreview();
 
-            if (PlacementMath.ShouldPlace(_pinchStarted, _hasHit, _fiveButtonOn, _gaze.CurrentTarget != null))
+            // The cube drops when a short pinch is let go: holding opens the home menu instead.
+            bool taken = ControllerModal.IsOpen || HomeMenu.IsOpen || ActionClaim.Claimed || _gaze.CurrentTarget != null;
+            bool pinched = _pinch.Update(_detectors[0].IsPinching || _detectors[1].IsPinching, taken, Time.unscaledDeltaTime);
+            if (PlacementMath.ShouldPlace(pinched, _hasHit, _fiveButtonOn, _gaze.CurrentTarget != null))
                 Place(head.position);
         }
 
@@ -214,9 +219,7 @@ namespace DiyVr.Experiments.PlaceObjects
                 if (!PinchLandmarks.TryGet(hands[h].Landmarks, aspect, out thumb, out index, out scale)) continue;
                 seen[slot] = true;
                 var d = _detectors[slot];
-                bool was = d.IsPinching;
                 d.Update(thumb, index, scale, now);
-                if (!was && d.IsPinching) _pinchStarted = true;
             }
             for (int i = 0; i < _detectors.Length; i++)
                 if (!seen[i]) _detectors[i].UpdateLost(now);

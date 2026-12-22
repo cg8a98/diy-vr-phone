@@ -1,3 +1,5 @@
+using DiyVr.Core;
+using DiyVr.Home;
 using DiyVr.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -82,6 +84,10 @@ namespace DiyVr.PcVr
             PcVrExitChoice gazed = _gesture.IsOpen ? Gazed(head) : PcVrExitChoice.None;
             if (_gesture.IsOpen && start) { Close(); return PcVrExitChoice.Leave; }
             PcVrExitChoice choice = _gesture.Update(PcVrExitGesture.PitchDown(head.forward), gazed, a, dt);
+            // While the panel is up A is its button (no test cube, no update install). This runs in LateUpdate, after
+            // every Update reader, so the press that chooses is still claimed when they look at it.
+            if (_gesture.IsOpen) ActionClaim.Claim(this);
+            else ActionClaim.Release(this);
             if (_gesture.IsOpen && (_panel == null || !_panel.IsShown)) Open(head);
             else if (!_gesture.IsOpen && _panel != null && _panel.IsShown) _panel.Hide();
             if (_gesture.IsOpen) Fill(gazed == PcVrExitChoice.Stay ? _stay : _leave, gazed == PcVrExitChoice.None ? 0f : _gesture.Progress);
@@ -91,8 +97,9 @@ namespace DiyVr.PcVr
         private static void Pad(out bool a, out bool start)
         {
             Gamepad pad = Gamepad.current;
-            a = pad != null && pad.buttonSouth.wasPressedThisFrame;
-            start = pad != null && pad.startButton.wasPressedThisFrame;
+            // Not while somebody else has the press (keyboard, home menu, a dimmed screen being woken).
+            a = pad != null && pad.buttonSouth.wasPressedThisFrame && !ControllerModal.IsOpen && !HomeMenu.IsOpen;
+            start = pad != null && pad.startButton.wasPressedThisFrame && !ControllerModal.BlocksHomeMenu;
         }
 
         // Tested against the buttons' own colliders only: hidden things in the room must not block the gaze.
@@ -143,6 +150,7 @@ namespace DiyVr.PcVr
 
         public void Close()
         {
+            ActionClaim.Release(this);
             _gesture.Reset();
             if (_panel != null) Kill(_panel.gameObject);
             Kill(_barMaterial);

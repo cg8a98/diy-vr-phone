@@ -7,7 +7,8 @@
         "DiyVr.Gestures",
         "DiyVr.Hands",
         "DiyVr.Hands.Core",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "DiyVr.Home.Registry"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

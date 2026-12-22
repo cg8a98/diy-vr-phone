@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using DiyVr.Core;
 using DiyVr.Gestures;
 using DiyVr.Hands;
+using DiyVr.Home;
 using DiyVr.Interaction;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -37,6 +39,8 @@ namespace DiyVr.Experiments
         private HandTrackingService _hands;
         private readonly PinchDetector[] _detectors = { new PinchDetector(), new PinchDetector() };
         private int _lastVersion;
+        private bool _pinchStarted;
+        private readonly PinchScorer _scorer = new PinchScorer();
 
         private int _flashButton = -1;
         private Color _flashColor;
@@ -47,12 +51,14 @@ namespace DiyVr.Experiments
         private void Update()
         {
             var pad = Gamepad.current;
-            if (pad != null && pad.leftStickButton.wasPressedThisFrame) SetOn(!_on);
+            if (pad != null && pad.leftStickButton.wasPressedThisFrame && !ControllerModal.IsOpen) SetOn(!_on);
             if (!_on) return;
 
             if (_gaze == null) _gaze = FindFirstObjectByType<GazePointer>();
             if (_hands == null) _hands = FindFirstObjectByType<HandTrackingService>();
+            _pinchStarted = false;
             FeedPinch();
+            ScorePinch();
             Refresh();
         }
 
@@ -194,18 +200,25 @@ namespace DiyVr.Experiments
                 var d = _detectors[slot];
                 bool was = d.IsPinching;
                 d.Update(thumb, index, scale, now);
-                if (!was && d.IsPinching) OnPinch();
+                if (!was && d.IsPinching) _pinchStarted = true;
             }
             for (int i = 0; i < _detectors.Length; i++)
                 if (!seen[i]) _detectors[i].UpdateLost(now);
         }
 
-        private void OnPinch()
+        private void ScorePinch()
         {
-            _pinchShownUntil = Time.unscaledTime + PinchShownSeconds;
-            int gazed = -1;
-            if (_gaze != null && _gaze.CurrentTarget != null)
-                gazed = System.Array.IndexOf(_gazeables, _gaze.CurrentTarget);
+            if (_pinchStarted) _pinchShownUntil = Time.unscaledTime + PinchShownSeconds;
+            Gazeable target = _gaze != null ? _gaze.CurrentTarget : null;
+            int gazed = target != null ? System.Array.IndexOf(_gazeables, target) : -1;
+            bool taken = ControllerModal.IsOpen || HomeMenu.IsOpen || ActionClaim.Claimed;
+            int score = _scorer.Update(_pinchStarted, _detectors[0].IsPinching || _detectors[1].IsPinching,
+                gazed, target != null && gazed < 0, taken, Time.unscaledDeltaTime);
+            if (score != PinchScorer.Nothing) Score(score);
+        }
+
+        private void Score(int gazed)
+        {
             TrialOutcome o = _trial.RecordPinch(gazed);
             // Flash the pressed button green/red; a miss (no button) turns the label red instead.
             _flashButton = gazed;

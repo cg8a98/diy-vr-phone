@@ -29,7 +29,7 @@ namespace DiyVr.App
         public const int BigStep = 10;
 
         private PlaneDebugView _planes;
-        private bool _maskAB; // A/B stay ignored until released after the update prompt closes
+        private GamepadButtons _latched; // buttons pressed while hidden stay hidden until they are let go
         private readonly GamepadMapper _mapper = new GamepadMapper();
         private readonly List<GamepadAction> _actions = new List<GamepadAction>(8);
 
@@ -55,16 +55,18 @@ namespace DiyVr.App
                 Start = pad.startButton.isPressed,
             };
 
-            // The update prompt owns A (install) and B (later) while it is showing; hide them from the mapper,
-            // and keep hiding them until released so closing the prompt does not also place a cube / close the lens tool.
+            // The update prompt owns A (install) and B (later) while it is showing; hide them from the mapper.
             // A feature that owns the controller (scan align, keyboard...) hides every button; see MaskOwned.
             bool modal = global::DiyVr.Core.ControllerModal.IsOpen;
+            GamepadButtons raw = b;
             b = MaskOwned(b);
             // The home menu owns A (select) and B (back) while it is open, and A also belongs to any UI element the gaze is on
             // (otherwise selecting a button would also place a cube). The head tracking and everything else keep running.
-            bool prompt = UpdatePrompt.IsOpen || modal || HomeMenu.IsOpen || UiInput.GazeOnUi;
-            if (_maskAB && !prompt && !b.A && !b.B) _maskAB = false;
-            if (prompt || _maskAB) { _maskAB = true; b.A = false; b.B = false; }
+            bool prompt = UpdatePrompt.IsOpen || modal || HomeMenu.IsOpen || UiInput.GazeOnUi
+                          || global::DiyVr.Core.ActionClaim.Claimed;
+            if (prompt) { b.A = false; b.B = false; }
+            // Closing the prompt, the menu, align mode... must not turn a button that is still down into a new press.
+            b = Latch(raw, b, ref _latched);
 
             _actions.Clear();
             _mapper.Update(b, lens != null && lens.IsOpen, Time.unscaledDeltaTime, _actions);
@@ -81,6 +83,35 @@ namespace DiyVr.App
             var masked = default(GamepadButtons);
             if (!global::DiyVr.Core.ControllerModal.BlocksHomeMenu) masked.Start = b.Start;
             return masked;
+        }
+
+        /// <summary>
+        /// A button that was down while hidden (in <paramref name="raw"/> but not in <paramref name="shown"/>) stays
+        /// hidden until it is let go.
+        /// </summary>
+        public static GamepadButtons Latch(GamepadButtons raw, GamepadButtons shown, ref GamepadButtons latched)
+        {
+            var o = default(GamepadButtons);
+            o.Y = One(raw.Y, shown.Y, ref latched.Y);
+            o.A = One(raw.A, shown.A, ref latched.A);
+            o.B = One(raw.B, shown.B, ref latched.B);
+            o.X = One(raw.X, shown.X, ref latched.X);
+            o.View = One(raw.View, shown.View, ref latched.View);
+            o.DpadUp = One(raw.DpadUp, shown.DpadUp, ref latched.DpadUp);
+            o.DpadDown = One(raw.DpadDown, shown.DpadDown, ref latched.DpadDown);
+            o.DpadLeft = One(raw.DpadLeft, shown.DpadLeft, ref latched.DpadLeft);
+            o.DpadRight = One(raw.DpadRight, shown.DpadRight, ref latched.DpadRight);
+            o.LeftShoulder = One(raw.LeftShoulder, shown.LeftShoulder, ref latched.LeftShoulder);
+            o.RightShoulder = One(raw.RightShoulder, shown.RightShoulder, ref latched.RightShoulder);
+            o.RightStick = One(raw.RightStick, shown.RightStick, ref latched.RightStick);
+            o.Start = One(raw.Start, shown.Start, ref latched.Start);
+            return o;
+        }
+
+        private static bool One(bool raw, bool shown, ref bool latched)
+        {
+            latched = raw && (latched || !shown);
+            return shown && !latched;
         }
 
         private void Run(GamepadAction a)

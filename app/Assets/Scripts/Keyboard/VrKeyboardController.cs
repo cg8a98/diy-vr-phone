@@ -158,7 +158,9 @@ namespace DiyVr.Keyboard
                 else if (!_selectedByPad) Selected = -1;
             }
 
-            if (!_armed) _armed = !AnyHeld(pad);
+            // Somebody else has the controller too (the screen is dimmed and this press only wakes it): arm again after.
+            if (ControllerModal.IsOwnedByOther(this)) _armed = false;
+            else if (!_armed) _armed = !AnyHeld(pad);
             if (_armed && pad != null) Pad(pad, now);
             if (Session != null) Pinch(gazed, now);
             if (Session != null) Hold(pad, gazed, now);

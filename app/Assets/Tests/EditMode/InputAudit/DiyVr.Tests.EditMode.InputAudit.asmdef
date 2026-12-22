@@ -1,0 +1,32 @@
+{
+    "name": "DiyVr.Tests.EditMode.InputAudit",
+    "rootNamespace": "DiyVr.Tests.InputAudit",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.App",
+        "DiyVr.Home",
+        "DiyVr.Home.Registry",
+        "DiyVr.Updater",
+        "DiyVr.Movies",
+        "DiyVr.Experiments.FiveButton",
+        "DiyVr.Room.ScanLoad",
+        "DiyVr.Room.Align",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
