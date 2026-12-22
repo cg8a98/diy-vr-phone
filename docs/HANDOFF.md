@@ -3,7 +3,7 @@
 Updated: 2026-12-22 by PM
 
 ## Current phase and milestone
-Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 and asked to build ahead of his tests. Milestone 1 is accepted. Milestones 2 (Hands) and 3 (Room) are built and wait for his acceptance tests. VR Home, Milestone 4 (Cinema) and Milestone 5 (PC VR) are being built.
+Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 and asked to build ahead of his tests. Milestone 1 is accepted. Milestones 2 (Hands) and 3 (Room) are built and wait for his acceptance tests. VR Home, Milestones 4 (Cinema), 5 (PC VR) and 7 (heat) are built too and wait for his tests. Now: Milestones 6 (big screen for flat PC games), 8 (eye tracking software) and 9.1 (foveated rendering).
 
 - Last release the owner tested: v0.1.124. The newest one is on the GitHub releases page.
 - His test list is a live page outside git (link in project memory, `december-sprint`). Every merged feature gets an entry there; read his results there first.
@@ -28,8 +28,15 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 | VH.2 phone app window trial | #93 | Merged; needs Shizuku on the phone. The owner decides whether to try it |
 | VH.3 app windows | #97 | Merged, built ahead of the trial's result |
 | VH.4 typing, controller ownership | #100 #101 | Merged |
-| VH.4c input audit | #103 | Reviewed; see the PR for its state |
-| VH.5 home space | #102 | Reviewed; see the PR for its state |
+| VH.4c input audit | #103 | Merged. `InputSourceAuditTests` lists every reader of the controller and of pinches |
+| VH.5 home space | #102 | Merged |
+| 7.3 smoothness | #105 | Merged. `PerFrameCostTests` forbids scene searches and LINQ in per-frame code |
+| 6.1 big screen for flat PC games | #108 | Merged. Not proven on the phone: One UI allowing the virtual controller, and the streaming app seeing it |
+| 8.1 eye tracking maths | #107 | Merged. Tested on drawn eyes only; a full pupil search takes 4-5 ms on a PC, following 0.7 ms |
+| 8.2 USB eye cameras, buying guide | #106 | Merged. No camera has been tried yet; the owner has bought none |
+| 8.3 calibration, live view, eye pointer | #109 | Merged. Works with drawn "test eyes" without cameras |
+| 1.25 lens correction direction (bug since 1.4) | #111 | See the PR for its state. Menu tile "Lens correction" switches new / old |
+| 9.1 foveated rendering | #110 | See the PR for its state; needs 1.25 first |
 
 ## Controller map (Xbox)
 - START: home menu (A selects, right stick scrolls, B closes). Every feature without its own button is a tile there (`HomeMenu.Register`). Do not claim new buttons.
@@ -44,7 +51,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 - An uncaught exception on a Java background thread kills the whole app: use `SafeTask`. `scripts/test-shell-java.sh` tests the plain Java parts.
 - Merges in quick succession: only the newest waiting main build runs, so not every merge gets its own release.
 - Unity can't be opened in the cloud container; CI (GameCI) is the compiler, 20-30 minutes per run. Every new file needs a .meta.
-- `il2cpp` can crash with "Segmentation fault" (exit code 139) without any compiler error. Re-run the failed job once before looking for a cause.
+- `il2cpp` can crash with "Segmentation fault" (exit code 139) and Gradle can fail to download. The APK job tries twice by itself and leaves a warning; if both attempts fail, look for a real cause.
 - GitHub GraphQL is blocked: use `gh api` REST. CI artifact downloads and remote branch deletion are blocked.
 - An .androidlib with its own build.gradle must set sourceSets (manifest, res, java) or its files are ignored.
 - `*.png` is LFS-tracked and the LFS verify call fails from the container; make textures in code.
@@ -52,13 +59,16 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 - UnityWebRequestTexture is not in the project; use `Texture2D.LoadImage`.
 - Native Rust code (ALVR) aborts the whole app on a panic; C# try/catch does not help. Check preconditions before the call.
 - Passthrough is mono at infinity; near virtual objects won't align perfectly until depth reprojection. Camera image age is about 170 ms.
+- Eye pictures stay in memory: never saved, logged or sent. Only calibration numbers are stored, on the phone.
+- The big screen's virtual controller needs Android 15 or newer on the phone and has no rumble.
 - Never commit scan files, room measurements or personal data.
 
 ## Paused workers
 None.
 
 ## Next steps (in order)
-1. Merge what is reviewed (#102, #103) and add each feature to the live test list with its release number.
+1. Finish #111 and #110, and add each to the live test list with its release number.
 2. The owner works through the live test list; fix what fails first.
-3. The planned roadmap up to Milestone 7 is then built. New scope is agreed with the owner before it is started.
-4. Still open, not urgent: the ALVR library is not aligned for 16 KB memory pages (the S23 Ultra does not need it).
+3. After that, nothing is left to build without his tests or hardware: new scope is agreed with him before it is started.
+4. Before any infrared light is wired: eye-safety calculation and LED resistor values by the PM, wiring photos reviewed.
+5. Still open, not urgent: the ALVR library is not aligned for 16 KB memory pages (the S23 Ultra does not need it).

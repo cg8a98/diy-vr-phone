@@ -133,8 +133,14 @@ jobs:
             echo "::error::Release signing secrets are missing. Follow docs/guides/release-key.md, then re-run this job. Refusing to publish an unsigned release."
             exit 1
           fi
-      - uses: game-ci/unity-builder@v4
-        with:
+      - name: Build the APK
+        id: build1
+        # Two failures that are not ours hit this step on 2026-12-22: Unity's il2cpp tool crashed (exit code 139) and
+        # Gradle could not reach Google's download server. Compile errors stop the run earlier, in the EditMode job, so
+        # one second attempt here is cheap. It leaves a warning on the run and never turns a repeated failure green.
+        continue-on-error: true
+        uses: game-ci/unity-builder@v4
+        with: &unity-build
           projectPath: app
           targetPlatform: Android
           androidExportType: androidPackage
@@ -148,6 +154,15 @@ jobs:
           androidKeystorePass: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASS || '' }}
           androidKeyaliasName: ${{ github.event_name == 'push' && secrets.ANDROID_KEYALIAS_NAME || '' }}
           androidKeyaliasPass: ${{ github.event_name == 'push' && secrets.ANDROID_KEYALIAS_PASS || '' }}
+      - name: Say that the first attempt failed
+        if: steps.build1.outcome == 'failure'
+        run: |
+          echo "::warning::The first APK build attempt failed; trying once more. See the log of 'Build the APK' for the reason."
+          sudo rm -rf build/Android
+      - name: Build the APK, second attempt
+        if: steps.build1.outcome == 'failure'
+        uses: game-ci/unity-builder@v4
+        with: *unity-build
       - name: Check the APK manifest
         timeout-minutes: 2
         run: |
