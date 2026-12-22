@@ -23,6 +23,8 @@ namespace DiyVr.Movies
         public ICinemaPlayer Player { get; private set; }
         public CinemaScreen Screen { get; private set; }
         public string Title { get; private set; }
+        /// <summary>Goes up by one on every accepted Play (also a picked local file). Lets a caller notice that another video replaced its own.</summary>
+        public int PlayId { get; private set; }
         public bool UsingFallback { get; private set; }
         public bool StereoChosenByUser { get; private set; }
         public string Message { get; private set; }
@@ -101,6 +103,7 @@ namespace DiyVr.Movies
                 Title = title ?? string.Empty,
                 StartSeconds = Math.Max(0, startSeconds)
             };
+            PlayId++;
             Title = request.Title;
             _external = null;
             _refinedFor = false;

@@ -1,0 +1,22 @@
+{
+    "name": "DiyVr.Jellyfin",
+    "rootNamespace": "DiyVr.Jellyfin",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Interaction",
+        "DiyVr.Jellyfin.Client",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Player",
+        "DiyVr.Ui",
+        "DiyVr.Home.Registry"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
