@@ -141,7 +141,7 @@ Tiers say Fable while the Fable promotion lasts (until 2026-11-16); afterwards S
 | 8.1 Eye maths | Pupil finder, blinks, calibration and gaze direction, tested on drawn eyes | - |
 | 8.2 Eye cameras | Two USB cameras as picture source, off by default; buying guide for Carlos | - |
 | 8.3 Eye screens | Calibration, live view, accuracy check, eyes as pointer; works with drawn test eyes | 8.1, 8.2 |
-| 8.4 Real eyes | Tune on Carlos's own cameras and infrared lights, after the safety check | 8.3, H2, cameras bought |
+| 8.4 Real eyes | Tune on Carlos's own cameras and infrared lights, after the safety check. Add a quick way back to head pointing when a bad calibration makes buttons hard to hit | 8.3, H2, cameras bought |
 | 9.1 Foveated rendering | Sharp around the lens centre, coarser at the edge; follows the eyes later | 7.1 |
 | 9.2 Eyes steer the sharp area | Connect 8.3 to 9.1, and to the PC stream if ALVR allows it | 8.4, 9.1 |
 

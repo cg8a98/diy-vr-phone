@@ -31,11 +31,12 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 | VH.4c input audit | #103 | Merged. `InputSourceAuditTests` lists every reader of the controller and of pinches |
 | VH.5 home space | #102 | Merged |
 | 7.3 smoothness | #105 | Merged. `PerFrameCostTests` forbids scene searches and LINQ in per-frame code |
-| 6.1 big screen for flat PC games | #108 | See the PR for its state |
+| 6.1 big screen for flat PC games | #108 | Merged. Not proven on the phone: One UI allowing the virtual controller, and the streaming app seeing it |
 | 8.1 eye tracking maths | #107 | Merged. Tested on drawn eyes only; a full pupil search takes 4-5 ms on a PC, following 0.7 ms |
 | 8.2 USB eye cameras, buying guide | #106 | Merged. No camera has been tried yet; the owner has bought none |
-| 8.3 calibration, live view, eye pointer | #109 | See the PR for its state. Works with drawn "test eyes" without cameras |
-| 9.1 foveated rendering | - | Being built |
+| 8.3 calibration, live view, eye pointer | #109 | Merged. Works with drawn "test eyes" without cameras |
+| 1.25 lens correction direction (bug since 1.4) | #111 | See the PR for its state. Menu tile "Lens correction" switches new / old |
+| 9.1 foveated rendering | #110 | See the PR for its state; needs 1.25 first |
 
 ## Controller map (Xbox)
 - START: home menu (A selects, right stick scrolls, B closes). Every feature without its own button is a tile there (`HomeMenu.Register`). Do not claim new buttons.
@@ -66,7 +67,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 None.
 
 ## Next steps (in order)
-1. Finish #108, #109 and 9.1, and add each to the live test list with its release number.
+1. Finish #111 and #110, and add each to the live test list with its release number.
 2. The owner works through the live test list; fix what fails first.
 3. After that, nothing is left to build without his tests or hardware: new scope is agreed with him before it is started.
 4. Before any infrared light is wired: eye-safety calculation and LED resistor values by the PM, wiring photos reviewed.
