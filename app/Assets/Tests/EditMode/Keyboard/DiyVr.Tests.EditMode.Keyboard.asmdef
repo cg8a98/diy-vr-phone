@@ -1,0 +1,28 @@
+{
+    "name": "DiyVr.Tests.EditMode.Keyboard",
+    "rootNamespace": "DiyVr.Tests.Keyboard",
+    "references": [
+        "DiyVr.Keyboard",
+        "DiyVr.Ui",
+        "DiyVr.Interaction",
+        "DiyVr.Home.Registry",
+        "DiyVr.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

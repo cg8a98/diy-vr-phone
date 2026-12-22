@@ -61,7 +61,7 @@ final class InputInjector {
         }
     }
 
-    private void send(InputEvent e, int displayId) throws Exception {
+    void send(InputEvent e, int displayId) throws Exception {
         setDisplayId.invoke(e, displayId);
         Object ok = inject.invoke(inputManager, e, MODE_ASYNC);
         if (ok instanceof Boolean && !((Boolean) ok)) throw new IllegalStateException("the system refused the event (injectInputEvent returned false)");

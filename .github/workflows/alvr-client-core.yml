@@ -1,0 +1,76 @@
+name: ALVR client core
+
+# Builds libalvr_client_core.so (arm64) from a pinned ALVR commit (see scripts/build-alvr-client-core.sh) and caches it.
+# Not part of the normal build. Run it by hand (Actions > ALVR client core > Run workflow, on main) or by changing the
+# script or this file in a pull request. The main CI build restores the cached library if it exists and builds without it if not.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/alvr-client-core.yml
+      - scripts/build-alvr-client-core.sh
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build libalvr_client_core.so
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache lookup
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: app/Assets/Plugins/Android/libs/arm64-v8a/libalvr_client_core.so
+          key: alvr-client-core-${{ hashFiles('scripts/build-alvr-client-core.sh') }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          ALVR_HEADER_OUT: ${{ github.workspace }}/build/alvr_client_core.h
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          scripts/build-alvr-client-core.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alvr-client-core-arm64
+          path: |
+            app/Assets/Plugins/Android/libs/arm64-v8a/libalvr_client_core.so
+            build/alvr_client_core.h
+          if-no-files-found: warn
+      - name: Check the header against the C# structs
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          h = open('build/alvr_client_core.h').read()
+          expected = {
+            'AlvrQuat': ['x', 'y', 'z', 'w'],
+            'AlvrPose': ['orientation', 'position'],
+            'AlvrFov': ['left', 'right', 'up', 'down'],
+            'AlvrViewParams': ['pose', 'fov'],
+            'AlvrDeviceMotion': ['device_id', 'pose', 'linear_velocity', 'angular_velocity'],
+            'AlvrClientCapabilities': ['default_view_width', 'default_view_height', 'refresh_rates', 'refresh_rates_count',
+              'foveated_encoding', 'encoder_high_profile', 'encoder_10_bits', 'encoder_av1', 'prefer_10bit', 'prefer_full_range',
+              'preferred_encoding_gamma', 'prefer_hdr'],
+          }
+          bad = False
+          for name, want in expected.items():
+              m = re.search(r'typedef struct ' + name + r'\s*\{(.*?)\}\s*' + name + r'\s*;', h, re.S)
+              if not m:
+                  print('MISSING struct', name); bad = True; continue
+              got = re.findall(r'(\w+)(?:\[\w+\])?\s*;', m.group(1))
+              print(name, got)
+              if got != want:
+                  print('MISMATCH', name, 'expected', want); bad = True
+          i = h.find('AlvrEvent_Tag')
+          print(h[i:i + 700] if i >= 0 else 'AlvrEvent_Tag not found')
+          order = ['HudMessageUpdated', 'StreamingStarted', 'StreamingStopped', 'Haptics', 'DecoderConfig']
+          flat = re.sub(r'[^a-z]', '', h[i:i + 1500].lower()) if i >= 0 else ''
+          pos = [flat.find(o.lower()) for o in order]
+          if i < 0 or -1 in pos or pos != sorted(pos):
+              print('MISMATCH event tag order', pos); bad = True
+          sys.exit(1 if bad else 0)
+          PY

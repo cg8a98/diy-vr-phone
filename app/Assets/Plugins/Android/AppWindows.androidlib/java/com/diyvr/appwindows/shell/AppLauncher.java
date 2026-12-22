@@ -33,7 +33,7 @@ final class AppLauncher {
         return null;
     }
 
-    private static String run(final long timeoutMs, String... cmd) throws Exception {
+    static String run(final long timeoutMs, String... cmd) throws Exception {
         final Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         Thread watchdog = new Thread(new Runnable() {
             @Override public void run() {

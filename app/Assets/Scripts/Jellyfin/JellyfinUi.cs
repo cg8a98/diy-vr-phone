@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DiyVr.Interaction;
+using DiyVr.Keyboard;
 using DiyVr.Ui;
 using UnityEngine;
 
@@ -34,7 +35,7 @@ namespace DiyVr.Jellyfin
         public bool Header;
     }
 
-    public enum NodeKind { Root, Continue, NextUp, Children }
+    public enum NodeKind { Root, Continue, NextUp, Children, Search }
 
     /// <summary>One screen of the browser (what the Back button goes back to).</summary>
     public sealed class BrowseNode
@@ -43,13 +44,14 @@ namespace DiyVr.Jellyfin
         public string ParentId;
         public string Title;
         public string SortBy = "SortName";
+        public string SearchTerm;    // Search only; kept in memory only
         public readonly PagedItems Paged = new PagedItems();
         public List<ItemDto> Views;  // Root only
     }
 
     /// <summary>
     /// The Jellyfin screens in VR: choose server, Quick Connect code, browse lists and the item page. Everything is controlled
-    /// with the gaze + A or pinch; nothing is typed. Panels are built once and re-used.
+    /// with the gaze + A or pinch; a search or a server address is typed on the VR keyboard. Panels are built once and re-used.
     /// </summary>
     public sealed class JellyfinUi : MonoBehaviour
     {
@@ -143,6 +145,7 @@ namespace DiyVr.Jellyfin
 
         private void HideAll()
         {
+            if (_typing) { _typing = false; VrKeyboard.Close(); }
             if (ConnectPanel != null) ConnectPanel.Hide();
             if (CodePanel != null) CodePanel.Hide();
             if (BrowsePanel != null) BrowsePanel.Hide();
@@ -164,6 +167,42 @@ namespace DiyVr.Jellyfin
             }
         }
 
+        // The panel makes way for the keyboard and comes back when it closes.
+        private bool _typing;
+
+        private void Type(string title, string text, VrKeyboardOptions options, Action<string> done)
+        {
+            var back = _active;
+            if (back != null) back.Hide();
+            Action<string> finish = t =>
+            {
+                if (!_typing) return; // Jellyfin was closed or re-opened meanwhile
+                _typing = false;
+                if (back != null && _active == back) Activate(back);
+                if (t != null && t.Trim().Length > 0) done(t.Trim());
+            };
+            VrKeyboard.Open(title, text, options, finish, () => finish(null));
+            _typing = true; // after Open: it cancels an older keyboard of ours first
+        }
+
+        private void TypeAddress()
+        {
+            Type("Jellyfin server address", _svc.State.ServerUrl, new VrKeyboardOptions { Layout = VrKeyboardLayout.Address, MaxLength = 200 }, TryServer);
+        }
+
+        private void TypeSearch()
+        {
+            if (ItemPanel != null && ItemPanel.IsShown) return;
+            Type("Search films and series", string.Empty, new VrKeyboardOptions { MaxLength = 60 }, Search);
+        }
+
+        /// <summary>Shows the matches for a name (tests call it directly).</summary>
+        public void Search(string term)
+        {
+            if (Top != null && Top.Kind == NodeKind.Search) _stack.RemoveAt(_stack.Count - 1);
+            Push(new BrowseNode { Kind = NodeKind.Search, Title = "Search: " + term, SearchTerm = term });
+        }
+
         private void OnSessionLost()
         {
             if (IsOpen) { _stack.Clear(); ShowCode(); }
@@ -177,9 +216,10 @@ namespace DiyVr.Jellyfin
             p.AddTitle("Choose your Jellyfin server");
             _serverList = p.AddList(4, BindServer, OnServerSelected);
             _connectStatus = p.AddLabel(string.Empty, true);
+            p.AddButton("Type the server address", TypeAddress);
+            p.AddButton("Use the address I copied on the phone", UseClipboard);
             p.AddButton("Search again", () => { _svc.StartDiscovery(); RebuildServerRows(); }, 2, 0);
-            p.AddButton("Use the address I copied on the phone", UseClipboard, 2, 1);
-            p.AddButton("Close", Close);
+            p.AddButton("Close", Close, 2, 1);
             p.Finish();
             p.Hide();
             ConnectPanel = p;
@@ -189,7 +229,7 @@ namespace DiyVr.Jellyfin
         {
             _svc.StartDiscovery();
             RebuildServerRows();
-            _connectStatus.Text = "Looking for servers on your network. Or copy the address on the phone first.";
+            _connectStatus.Text = "Looking for servers on your network. Or type the address.";
             Activate(ConnectPanel);
         }
 
@@ -311,9 +351,10 @@ namespace DiyVr.Jellyfin
             _browseTitle = p.AddTitle("Movies");
             _browseList = p.AddList(VisibleRows, BindBrowse, OnBrowseSelected);
             _browseStatus = p.AddLabel(string.Empty, true);
-            p.AddButton("Back", Back, 3, 0);
-            p.AddButton("Home", () => ShowBrowser(), 3, 1);
-            p.AddButton("Close", Close, 3, 2);
+            p.AddButton("Back", Back, 4, 0);
+            p.AddButton("Home", () => ShowBrowser(), 4, 1);
+            p.AddButton("Search", TypeSearch, 4, 2);
+            p.AddButton("Close", Close, 4, 3);
             p.Finish();
             p.Hide();
             BrowsePanel = p;
@@ -385,6 +426,7 @@ namespace DiyVr.Jellyfin
             {
                 case NodeKind.Continue: spec = _svc.Api.ContinueWatching(start); break;
                 case NodeKind.NextUp: spec = _svc.Api.NextUp(start); break;
+                case NodeKind.Search: spec = _svc.Api.Search(node.SearchTerm, start); break;
                 default: spec = _svc.Api.Children(node.ParentId, start, PagedItems.PageSize, node.SortBy); break;
             }
             _browseMessage = "Loading...";

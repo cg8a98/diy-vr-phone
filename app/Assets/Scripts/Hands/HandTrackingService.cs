@@ -95,7 +95,6 @@ namespace DiyVr.Hands
             set { _limiter.MaxRate = value < 0f ? 0f : value; }
         }
 
-        /// <summary>"GPU" or "CPU": what the landmarker runs on.</summary>
         /// <summary>True = no new frames are started and no hands are reported (idle saving, ticket 7.2).</summary>
         public bool Paused
         {
@@ -113,6 +112,7 @@ namespace DiyVr.Hands
         }
         private bool _paused;
 
+        /// <summary>"GPU" or "CPU": what the landmarker runs on.</summary>
         public string Delegate { get { return _delegate; } }
 
         public int HandCount { get; private set; }
