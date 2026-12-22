@@ -56,13 +56,13 @@ This is new and has **never run on a real phone yet**. Do the first test with th
 6. Put the headset on. You first see "Waiting for the picture from the PC...", then the SteamVR home room.
 7. Turn your head slowly, then quickly. The room should stand still; on a quick turn you may see a black edge for a moment.
 8. Walk one step left and right.
-9. To stop: open the Home menu and choose the tile again, or press the phone's home button.
+9. To stop without a controller: **look down at your feet for 1 second**. A small panel appears; keep looking at **Back to VR Home** until the bar under it is full (about 1.5 seconds). **Keep playing** closes it, and so does looking up. (A controller paired with the phone also works: A on a button, or START.)
 
 **How you know it worked:** both eyes show the home room in depth, it stays put when you turn, and the tile says "Playing".
 
 ### Sound, controller, leaving
 - **Sound** of the game comes out of the **phone** (its speaker, or Bluetooth or USB headphones paired with the phone). If you want it on the PC instead, switch Game audio off in ALVR.
-- **Xbox controller:** pair it with the **PC** for games. Our app does not send controller buttons to the PC. A controller paired with the PC cannot open the headset menu; use the phone's home button to leave.
+- **Xbox controller:** pair it with the **PC** for games. Our app does not send controller buttons to the PC. A controller paired with the PC cannot open the headset menu; look down at your feet for 1 second to leave.
 - While the PC picture shows, the room scan, planes and placed objects are not drawn. The boundary grid, depth warnings, menus and notifications still are.
 - If tracking is lost, a yellow message appears and the camera view comes back until tracking returns.
 

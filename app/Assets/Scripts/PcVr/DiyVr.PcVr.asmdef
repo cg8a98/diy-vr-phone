@@ -9,7 +9,8 @@
         "DiyVr.Home.Registry",
         "Unity.XR.ARFoundation",
         "DiyVr.Ui",
-        "DiyVr.Movies.Player"
+        "DiyVr.Movies.Player",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

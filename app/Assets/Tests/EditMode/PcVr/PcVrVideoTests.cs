@@ -190,6 +190,80 @@ namespace DiyVr.Tests.PcVr
             Object.DestroyImmediate(rigObject);
         }
 
+        private static PcVrExitChoice Hold(PcVrExitGesture g, float pitch, PcVrExitChoice gazed, float seconds)
+        {
+            PcVrExitChoice result = PcVrExitChoice.None;
+            for (float t = 0f; t < seconds - 0.001f && result == PcVrExitChoice.None; t += 0.05f)
+                result = g.Update(pitch, gazed, false, 0.05f);
+            return result;
+        }
+
+        [Test]
+        public void PitchIsMeasuredBelowTheHorizon()
+        {
+            Assert.AreEqual(60f, PcVrExitGesture.PitchDown(Quaternion.Euler(60f, 30f, 0f) * Vector3.forward), 1e-3f);
+            Assert.Less(PcVrExitGesture.PitchDown(Quaternion.Euler(-20f, 0f, 0f) * Vector3.forward), 0f);
+        }
+
+        [Test]
+        public void AQuickGlanceDownDoesNothing()
+        {
+            var g = new PcVrExitGesture();
+            for (int i = 0; i < 5; i++)
+            {
+                Hold(g, 70f, PcVrExitChoice.None, 0.8f);
+                Hold(g, 10f, PcVrExitChoice.None, 0.1f);
+            }
+            Assert.IsFalse(g.IsOpen);
+            g.Update(70f, PcVrExitChoice.None, false, 5f);
+            Assert.IsFalse(g.IsOpen, "one long hitch is not holding");
+        }
+
+        [Test]
+        public void LookingDownOpensAndLookingUpCloses()
+        {
+            var g = new PcVrExitGesture();
+            Hold(g, 45f, PcVrExitChoice.None, 3f);
+            Assert.IsFalse(g.IsOpen, "not steep enough");
+            Hold(g, 60f, PcVrExitChoice.None, 1.1f);
+            Assert.IsTrue(g.IsOpen);
+            Hold(g, 40f, PcVrExitChoice.None, 0.5f);
+            Assert.IsTrue(g.IsOpen, "small head movements keep it open");
+            Hold(g, 20f, PcVrExitChoice.None, 0.1f);
+            Assert.IsFalse(g.IsOpen);
+        }
+
+        [Test]
+        public void DwellSelectsAndMovingAwayStartsAgain()
+        {
+            var g = new PcVrExitGesture();
+            Hold(g, 60f, PcVrExitChoice.None, 1.1f);
+            Assert.AreEqual(PcVrExitChoice.None, Hold(g, 60f, PcVrExitChoice.Leave, 1.2f));
+            Assert.AreEqual(PcVrExitChoice.None, Hold(g, 60f, PcVrExitChoice.Stay, 1.2f));
+            Assert.AreEqual(PcVrExitChoice.Stay, Hold(g, 60f, PcVrExitChoice.Stay, 0.5f));
+            Assert.IsFalse(g.IsOpen);
+            Hold(g, 60f, PcVrExitChoice.None, 3f);
+            Assert.IsFalse(g.IsOpen, "look up first before it can open again");
+            Hold(g, 0f, PcVrExitChoice.None, 0.1f);
+            Hold(g, 60f, PcVrExitChoice.None, 1.1f);
+            Assert.AreEqual(PcVrExitChoice.Leave, g.Update(60f, PcVrExitChoice.Leave, true, 0.02f), "A selects at once");
+        }
+
+        [Test]
+        public void ExitPanelIsBuiltOnTheOverlayLayerTowardsTheFeet()
+        {
+            var head = new GameObject("head").transform;
+            head.SetPositionAndRotation(new Vector3(0f, 1.6f, 0f), Quaternion.Euler(70f, 0f, 0f));
+            var exit = new PcVrExitPanel();
+            for (int i = 0; i < 25; i++) Assert.AreEqual(PcVrExitChoice.None, exit.Tick(head, 0.05f));
+            Assert.IsNotNull(exit.Panel);
+            Assert.Less(exit.Panel.transform.position.y, 0.9f);
+            foreach (Transform t in exit.Panel.GetComponentsInChildren<Transform>()) Assert.AreEqual(PcVrOverlayView.OverlayLayer, t.gameObject.layer);
+            exit.Close();
+            Assert.IsNull(exit.Panel);
+            Object.DestroyImmediate(head.gameObject);
+        }
+
         [Test]
         public void ReportedFieldOfViewComesFromTheRig()
         {

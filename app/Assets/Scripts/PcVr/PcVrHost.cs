@@ -4,6 +4,7 @@ using DiyVr.Passthrough;
 using DiyVr.Stereo;
 using DiyVr.Tracking;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.XR.ARFoundation;
 
 namespace DiyVr.PcVr
@@ -35,6 +36,9 @@ namespace DiyVr.PcVr
         private bool _cameraViewForced;
         private PassthroughController _cameraView;
         private TextMesh _message;
+        private readonly PcVrExitPanel _exit = new PcVrExitPanel();
+        private float _hintUntil;
+        private const float HintSeconds = 5f;
 
         public bool HasPicture { get { return _video != null && _video.HasPicture; } }
         /// <summary>Codec, size, frame rate, decode time and delay, or why there is no picture. Empty when not streaming.</summary>
@@ -177,6 +181,7 @@ namespace DiyVr.PcVr
                 // Connection lost or not yet there: the normal view, no leftovers of the picture.
                 _overlay.Restore();
                 RestoreCameraView();
+                _exit.Close();
                 Say("");
                 return;
             }
@@ -224,7 +229,22 @@ namespace DiyVr.PcVr
             if (!tracking) Say("Tracking lost: PC picture paused.\nHold still, then look around slowly.");
             else if (_video.Problem.Length > 0) Say(_video.Problem);
             else if (!_video.HasPicture) Say("Waiting for the picture from the PC...");
-            else Say("");
+            else
+            {
+                if (_hintUntil == 0f) _hintUntil = Time.realtimeSinceStartup + HintSeconds;
+                Say(Time.realtimeSinceStartup < _hintUntil ? "Look down at your feet for 1 second to leave the game" : "");
+            }
+
+            if (!tracking) _exit.Close();
+            else if (_exit.Tick(_head.transform, Time.unscaledDeltaTime) == PcVrExitChoice.Leave) LeaveToHome();
+        }
+
+        private void LeaveToHome()
+        {
+            StopMode();
+            // START on a pad paired with the phone already opens the menu by itself; asking twice would close it again.
+            Gamepad pad = Gamepad.current;
+            if (!HomeMenu.IsOpen && (pad == null || !pad.startButton.wasPressedThisFrame)) HomeMenu.RequestToggle();
         }
 
         private void RestoreCameraView()
@@ -237,6 +257,8 @@ namespace DiyVr.PcVr
         private void EndPicture()
         {
             if (_video != null) _video.End();
+            _exit.Close();
+            _hintUntil = 0f;
             _overlay.Restore();
             RestoreCameraView();
             Say("");
