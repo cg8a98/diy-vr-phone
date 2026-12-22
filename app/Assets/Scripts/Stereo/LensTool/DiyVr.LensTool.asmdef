@@ -3,6 +3,7 @@
     "rootNamespace": "DiyVr.Stereo.LensTool",
     "references": [
         "DiyVr.Runtime",
+        "DiyVr.Home.Registry",
         "Unity.InputSystem",
         "UnityEngine.UI"
     ],
