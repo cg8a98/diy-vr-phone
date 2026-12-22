@@ -95,6 +95,15 @@ namespace DiyVr.PcVr
         [DllImport(Lib)] private static extern void alvr_send_view_params(AlvrViewParams[] viewParams);
         [DllImport(Lib)] private static extern void alvr_send_tracking(ulong pollTimestampNs, AlvrDeviceMotion[] motions,
             ulong motionCount, IntPtr handSkeletons, IntPtr eyeGazes);
+        [DllImport(Lib)] private static extern void alvr_set_decoder_input_callback(IntPtr context, IntPtr callback);
+        [DllImport(Lib)] private static extern ulong alvr_get_decoder_config(byte[] buffer);
+        [DllImport(Lib)] private static extern void alvr_report_frame_decoded(ulong timestampNs);
+        [DllImport(Lib)] private static extern void alvr_report_compositor_start(ulong timestampNs, [In, Out] AlvrViewParams[] two);
+        [DllImport(Lib)] private static extern void alvr_report_submit(ulong timestampNs, ulong vsyncQueueNs);
+
+        private static readonly AlvrViewParams[] CompositorViews = new AlvrViewParams[2];
+        private static AlvrDecoderInput _decoderInput; // the library keeps the pointer: the delegate must stay alive
+        private static IntPtr _decoderInputPtr;
 
         // One global reference to the activity for the life of the process: no leak per Start. It has to be handed over again on
         // every Start, because alvr_destroy() releases the library's Android context (c_api.rs) and using it unset aborts the app.
