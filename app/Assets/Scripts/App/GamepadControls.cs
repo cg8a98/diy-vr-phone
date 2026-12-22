@@ -57,9 +57,9 @@ namespace DiyVr.App
 
             // The update prompt owns A (install) and B (later) while it is showing; hide them from the mapper,
             // and keep hiding them until released so closing the prompt does not also place a cube / close the lens tool.
-            // Scan align mode (ticket 3.3) owns the whole controller while it is open: hide every button.
+            // A feature that owns the controller (scan align, keyboard...) hides every button; see MaskOwned.
             bool modal = global::DiyVr.Core.ControllerModal.IsOpen;
-            if (modal) b = default(GamepadButtons);
+            b = MaskOwned(b);
             // The home menu owns A (select) and B (back) while it is open, and A also belongs to any UI element the gaze is on
             // (otherwise selecting a button would also place a cube). The head tracking and everything else keep running.
             bool prompt = UpdatePrompt.IsOpen || modal || HomeMenu.IsOpen || UiInput.GazeOnUi;
@@ -69,6 +69,18 @@ namespace DiyVr.App
             _actions.Clear();
             _mapper.Update(b, lens != null && lens.IsOpen, Time.unscaledDeltaTime, _actions);
             for (int i = 0; i < _actions.Count; i++) Run(_actions[i]);
+        }
+
+        /// <summary>
+        /// Hides the buttons from the app's own actions while another feature owns the controller. START (home menu)
+        /// stays when every owner is one that leaves it alone (an app window).
+        /// </summary>
+        public static GamepadButtons MaskOwned(GamepadButtons b)
+        {
+            if (!global::DiyVr.Core.ControllerModal.IsOpen) return b;
+            var masked = default(GamepadButtons);
+            if (!global::DiyVr.Core.ControllerModal.BlocksHomeMenu) masked.Start = b.Start;
+            return masked;
         }
 
         private void Run(GamepadAction a)

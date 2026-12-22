@@ -217,7 +217,7 @@ namespace DiyVr.Room
             _world = new ScanPose(_root.transform.position, _root.transform.eulerAngles.y);
             _before = _world;
             _aligning = true;
-            ControllerModal.IsOpen = true;
+            ControllerModal.Take(this);
             _buttons.Block();
             _ghost.Show(_root);
 
@@ -299,7 +299,7 @@ namespace DiyVr.Room
         private void EndAlign()
         {
             _aligning = false;
-            ControllerModal.IsOpen = false;
+            ControllerModal.Release(this);
             _ghost.Restore();
             _hold.Reset();
             if (_passthrough != null && !_passthroughWasOn) _passthrough.SetManual(false);

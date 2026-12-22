@@ -29,7 +29,6 @@ namespace DiyVr.Tests
         public void SetUp()
         {
             _path = Path.Combine(Application.temporaryCachePath, "scan-align-build-" + System.Guid.NewGuid().ToString("N") + ".json");
-            ControllerModal.IsOpen = false;
         }
 
         [TearDown]
@@ -41,7 +40,6 @@ namespace DiyVr.Tests
             foreach (Object o in _made)
                 if (o != null) Object.DestroyImmediate(o);
             _made.Clear();
-            ControllerModal.IsOpen = false;
             if (File.Exists(_path)) File.Delete(_path);
         }
 

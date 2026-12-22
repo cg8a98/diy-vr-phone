@@ -160,6 +160,47 @@ namespace DiyVr.Tests.HomeSpaceFeature
         }
 
         [Test]
+        public void AScanThatLoadsLater_IsHidden_AndComesBackAsTheOwnerLeftIt()
+        {
+            GameObject scan = null;
+            var c = Make();
+            c.ScanRoot = () => scan;
+            c.SetOn(true);
+            Run(c, 1f);
+            scan = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var renderer = scan.GetComponent<MeshRenderer>();
+                Run(c, 1.5f);
+                Assert.IsFalse(renderer.enabled);
+                Assert.IsTrue(scan.GetComponent<Collider>().enabled, "only the picture is hidden");
+                c.SetOn(false);
+                Assert.IsTrue(renderer.enabled);
+                Assert.IsTrue(scan.activeSelf);
+
+                // The owner hides the scan while home space is on: it stays hidden afterwards.
+                c.SetOn(true);
+                Run(c, 1.5f);
+                scan.SetActive(false);
+                Run(c, 1.5f);
+                c.SetOn(false);
+                Assert.IsFalse(scan.activeSelf);
+                Assert.IsTrue(renderer.enabled);
+
+                // Hidden before home space, shown during it: not drawn over the backdrop, shown after.
+                c.SetOn(true);
+                Run(c, 1.5f);
+                scan.SetActive(true);
+                Run(c, 1.5f);
+                Assert.IsFalse(renderer.enabled);
+                c.SetOn(false);
+                Assert.IsTrue(renderer.enabled);
+                Assert.IsTrue(scan.activeSelf);
+            }
+            finally { Object.DestroyImmediate(scan); }
+        }
+
+        [Test]
         public void SavedWindows_AreReopenedOneAtATime_InTheirPlaces()
         {
             var saved = new Vector3(0.8f, 1.4f, 1.6f);

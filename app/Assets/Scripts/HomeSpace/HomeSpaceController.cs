@@ -71,6 +71,8 @@ namespace DiyVr.HomeSpaceFeature
         /// <summary>Test hooks: whether another feature holds the scene, and the room frame.</summary>
         public Func<bool> Blocker;
         public Func<RoomPose?> RoomSource;
+        /// <summary>The loaded scan's root, or null. A test hook too.</summary>
+        public Func<GameObject> ScanRoot;
 
         public static HomeSpaceController Create(string storagePath, Transform head)
         {
@@ -82,6 +84,7 @@ namespace DiyVr.HomeSpaceFeature
             c.NotificationsWanted = true;
             c.Blocker = c.SceneIsTaken;
             c.RoomSource = CurrentRoom;
+            c.ScanRoot = () => c._scan != null && c._scan.Scan != null ? c._scan.Scan.Root : null;
             VrNotifications.Changed += c.OnNotifications;
             return c;
         }
@@ -220,10 +223,10 @@ namespace DiyVr.HomeSpaceFeature
                     _floor = _backdrop.transform.Find("Floor");
                 }
                 _backdrop.SetActive(true);
-                if (_scan != null && _scan.Scan != null) _hider.Hide(_scan.Scan.Root);
+                _hider.Hide(ScanRoot());
                 if (_content != null)
                 {
-                    _hider.Hide(GameObject.Find("TestCube"));
+                    _hider.Hide(GameObject.Find("TestCube"), true);
                 }
             }
             else
@@ -595,6 +598,8 @@ namespace DiyVr.HomeSpaceFeature
             if (_content == null) _content = FindFirstObjectByType<StereoTestContent>();
             if (_scan == null) _scan = FindFirstObjectByType<ScanLoadController>();
             if (_align == null) _align = FindFirstObjectByType<ScanAlignController>();
+            // A scan can finish loading (or be replaced) while the backdrop is already up.
+            if (_backdropShown) _hider.Hide(ScanRoot());
         }
 
         private void HeadPose(out Vector3 position, out Vector3 forward)

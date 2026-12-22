@@ -39,7 +39,6 @@ namespace DiyVr.Movies
         private PlayRequest _lastRequest;
         private bool _hasRequest;
         private bool _picking;
-        private bool _modalByUs;
         private bool _refinedFor;
         private Transform _head;
         private TextMesh _label;
@@ -197,6 +196,17 @@ namespace DiyVr.Movies
             }
         }
 
+        /// <summary>True when the chord is ours to act on: we hold the controller and nobody else does.</summary>
+        public bool AcceptsChord { get { return ControllerModal.IsOwnedBy(this) && !ControllerModal.IsOwnedByOther(this); } }
+
+        /// <summary>Takes or gives back the controller as the two shoulder buttons are held. Public for tests.</summary>
+        public void UpdateModal(bool held)
+        {
+            // While the chord is held, other features ignore the buttons so A, B, X, Y and the D-pad only mean cinema.
+            if (held && !ControllerModal.IsOpen) ControllerModal.Take(this);
+            else if (!held) ControllerModal.Release(this);
+        }
+
         // ---- per frame ------------------------------------------------------------------------------------------
 
         private void Update()
@@ -211,8 +221,8 @@ namespace DiyVr.Movies
             {
                 ChordCommand cmd = _chord.Update(CinemaChord.Read(Gamepad.current));
                 UpdateModal(_chord.ModifierHeld);
-                // Another feature (scan align) that owns the controller keeps it.
-                if (cmd != ChordCommand.None && _modalByUs) Execute(cmd);
+                // Another feature (scan align, the VR keyboard) that owns the controller keeps it.
+                if (cmd != ChordCommand.None && AcceptsChord) Execute(cmd);
             }
             if (injected != ChordCommand.None) Execute(injected);
             if (_picking) PollPicker();
@@ -278,13 +288,6 @@ namespace DiyVr.Movies
             Screen.Apply(Settings, Player.VideoAspect, Player.VideoWidth, Player.VideoHeight, Player.VideoTexture);
             string line = _external != null ? _external.TextAt(Player.PositionSeconds) : Player.CurrentSubtitle;
             Screen.SetSubtitle(Player.State == CinemaState.Playing || Player.State == CinemaState.Paused ? line : string.Empty);
-        }
-
-        private void UpdateModal(bool held)
-        {
-            // While the chord is held, other features ignore the buttons so A, B, X, Y and the D-pad only mean cinema.
-            if (held && !ControllerModal.IsOpen) { ControllerModal.IsOpen = true; _modalByUs = true; }
-            else if (!held && _modalByUs) { ControllerModal.IsOpen = false; _modalByUs = false; }
         }
 
         private void PollPicker()
@@ -408,7 +411,7 @@ namespace DiyVr.Movies
             DetachPlayer();
             _dark.Exit();
             if (Player != null) { Player.Dispose(); Player = null; }
-            if (_modalByUs) { ControllerModal.IsOpen = false; _modalByUs = false; }
+            ControllerModal.Release(this);
             if (_label != null)
             {
                 if (Application.isPlaying) Destroy(_label.gameObject); else DestroyImmediate(_label.gameObject);

@@ -19,7 +19,6 @@ namespace DiyVr.Tests.Keyboard
             if (VrKeyboard.Controller != null) Object.DestroyImmediate(VrKeyboard.Controller.gameObject);
             if (KeyboardBootstrap.ResultPanel != null) Object.DestroyImmediate(KeyboardBootstrap.ResultPanel.gameObject);
             if (UiInput.Instance != null) Object.DestroyImmediate(UiInput.Instance.gameObject);
-            ControllerModal.IsOpen = false;
             HomeMenu.Clear();
         }
 
@@ -87,6 +86,18 @@ namespace DiyVr.Tests.Keyboard
             VrKeyboard.Close();
             CollectionAssert.AreEqual(new[] { "cancel1", "cancel2" }, log);
             Assert.IsFalse(view.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void KeyboardOpenedWhileAnotherOwnedTheControllerLeavesNobodyHoldingIt()
+        {
+            var feature = new object();
+            ControllerModal.Take(feature);
+            VrKeyboard.Open("a", "", null, t => { });
+            ControllerModal.Release(feature); // lets go while the keyboard is open
+            VrKeyboard.Close();
+            VrKeyboard.Controller.RunUpdate(1f);
+            Assert.IsFalse(ControllerModal.IsOpen);
         }
 
         [Test]

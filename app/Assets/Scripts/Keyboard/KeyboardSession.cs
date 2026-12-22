@@ -16,6 +16,11 @@ namespace DiyVr.Keyboard
     {
         /// <summary>Shows dots and a "show" key.</summary>
         public bool Password;
+        /// <summary>
+        /// The keys go to something that may already hold text (an app window): backspace and the arrows are reported to
+        /// <c>onKey</c> even when the keyboard's own field has nothing left to change.
+        /// </summary>
+        public bool RemoteTarget;
         public VrKeyboardLayout Layout = VrKeyboardLayout.Text;
         /// <summary>0 = <see cref="TextBuffer.DefaultMaxLength"/>.</summary>
         public int MaxLength;
@@ -69,8 +74,8 @@ namespace DiyVr.Keyboard
                     return true;
                 case KeyType.Space: Type(" "); return false;
                 case KeyType.Backspace: Backspace(); return false;
-                case KeyType.Left: if (Buffer.Left()) Emit(VrKeyKind.Left, null); return false;
-                case KeyType.Right: if (Buffer.Right()) Emit(VrKeyKind.Right, null); return false;
+                case KeyType.Left: MoveLeft(); return false;
+                case KeyType.Right: MoveRight(); return false;
                 case KeyType.Clear:
                     while (Buffer.Right()) Emit(VrKeyKind.Right, null);
                     while (Buffer.Backspace()) Emit(VrKeyKind.Backspace, null);
@@ -100,8 +105,12 @@ namespace DiyVr.Keyboard
 
         public void Backspace()
         {
-            if (Buffer.Backspace()) Emit(VrKeyKind.Backspace, null);
+            if (Buffer.Backspace() || Options.RemoteTarget) Emit(VrKeyKind.Backspace, null);
         }
+
+        private void MoveLeft() { if (Buffer.Left() || Options.RemoteTarget) Emit(VrKeyKind.Left, null); }
+
+        private void MoveRight() { if (Buffer.Right() || Options.RemoteTarget) Emit(VrKeyKind.Right, null); }
 
         private void Emit(VrKeyKind kind, string text)
         {

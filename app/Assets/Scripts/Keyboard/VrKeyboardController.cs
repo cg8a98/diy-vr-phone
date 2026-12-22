@@ -40,8 +40,6 @@ namespace DiyVr.Keyboard
         private bool _heldByPinch;
         private KeyRepeat _heldRepeat, _xRepeat, _backRepeat, _dpadRepeat;
 
-        private bool _ownsModal;
-        private bool _modalBefore;
         private InputKeyboard _typing;
         private Action<char> _onText;
         private char _highSurrogate;
@@ -141,10 +139,9 @@ namespace DiyVr.Keyboard
             var pad = Gamepad.current;
             if (Session == null)
             {
-                if (_ownsModal && !AnyHeld(pad)) ReleaseController();
+                if (ControllerModal.IsOwnedBy(this) && !AnyHeld(pad)) ReleaseController();
                 return;
             }
-            ControllerModal.IsOpen = true; // another feature may have cleared it when the gaze left its own window
             if (InputKeyboard.current != _typing) Listen();
 
             if (_gaze == null && now >= _nextLookup)
@@ -300,18 +297,9 @@ namespace DiyVr.Keyboard
             View.transform.SetPositionAndRotation(position, rotation);
         }
 
-        private void TakeController()
-        {
-            if (!_ownsModal) { _modalBefore = ControllerModal.IsOpen; _ownsModal = true; }
-            ControllerModal.IsOpen = true;
-        }
+        private void TakeController() { ControllerModal.Take(this); }
 
-        private void ReleaseController()
-        {
-            if (!_ownsModal) return;
-            _ownsModal = false;
-            ControllerModal.IsOpen = _modalBefore;
-        }
+        private void ReleaseController() { ControllerModal.Release(this); }
 
         private static bool AnyHeld(Gamepad pad)
         {
