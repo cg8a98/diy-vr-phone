@@ -13,6 +13,7 @@ namespace DiyVr.Thermal
         /// <summary>Hand tracking and picture size. Either argument may be null (feature not there).</summary>
         public static void Apply(int level, HandTrackingService hands, StereoRig rig, bool halfRate = false)
         {
+            DiyVr.Foveation.Foveation.HeatStep = level; // coarser picture edges before a smaller picture
             if (hands != null) hands.MaxRate = PowerLimits.CombineRate(ThermalLevels.HandLimiterRate(level), PowerLimits.HandRateCap);
             if (rig != null) rig.ResolutionScale = Mathf.Min(ThermalLevels.ResolutionScale(level), PowerLimits.ResolutionCap);
             ApplyFrameCap(level, halfRate);

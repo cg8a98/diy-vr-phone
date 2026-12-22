@@ -72,6 +72,12 @@ namespace DiyVr.Stereo
             scale = Mathf.Clamp(scale, MinResolutionScale, 1f);
             if (Mathf.Approximately(scale, _resolutionScale)) return;
             _resolutionScale = scale;
+            RecreateEyeTextures();
+        }
+
+        /// <summary>Gives both eyes new textures of the current size (heat steps, foveation switched off).</summary>
+        public void RecreateEyeTextures()
+        {
             if (_leftRt == null || _rightRt == null || _left == null || _right == null) return;
 
             // Swap the textures in place: new ones first, then the old ones are released.
