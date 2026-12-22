@@ -5,6 +5,9 @@ require permission android.permission.CAMERA
 require permission android.permission.INTERNET
 require permission android.permission.ACCESS_NOTIFICATION_POLICY
 require permission android.permission.REQUEST_INSTALL_PACKAGES
+require permission android.permission.WAKE_LOCK
+require permission android.permission.ACCESS_WIFI_STATE
+require permission android.permission.CHANGE_WIFI_MULTICAST_STATE
 require service    com.diyvr.notifications.VrNotificationListener permission=android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
 require activity   com.diyvr.scanpicker.ScanPickerActivity
 require activity   com.diyvr.cinema.CinemaFilePickerActivity

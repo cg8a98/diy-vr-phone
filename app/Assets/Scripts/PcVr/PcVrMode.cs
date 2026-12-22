@@ -31,7 +31,7 @@ namespace DiyVr.PcVr
                 case PcVrState.Searching: return "Looking for your PC";
                 case PcVrState.WaitingForApproval: return "Press Trust in ALVR on the PC";
                 case PcVrState.Connecting: return "Connecting";
-                case PcVrState.Streaming: return hasPicture ? "Playing" : "Connected, waiting for picture";
+                case PcVrState.Streaming: return hasPicture ? "Playing" : "Waiting for picture";
                 case PcVrState.Lost: return "Connection lost, retrying";
                 default: return "Not available in this build";
             }

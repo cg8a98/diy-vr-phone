@@ -12,6 +12,7 @@
         "DiyVr.Notifications",
         "DiyVr.Thermal",
         "DiyVr.AppWindows",
+        "DiyVr.PcVr",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
