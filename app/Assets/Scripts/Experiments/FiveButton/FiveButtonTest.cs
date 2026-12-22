@@ -56,6 +56,12 @@ namespace DiyVr.Experiments
             Refresh();
         }
 
+        /// <summary>True while the five buttons are showing.</summary>
+        public bool IsOn { get { return _on; } }
+
+        /// <summary>Switches the test on or off (same as clicking the left stick).</summary>
+        public void Toggle() { SetOn(!_on); }
+
         private void SetOn(bool on)
         {
             _on = on;

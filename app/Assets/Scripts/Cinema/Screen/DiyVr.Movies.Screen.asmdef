@@ -1,0 +1,17 @@
+{
+    "name": "DiyVr.Movies.Screen",
+    "rootNamespace": "DiyVr.Movies",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Movies.Player"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,34 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace "com.diyvr.appwindows"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    // Own build.gradle means Gradle's default layout (src/main/...) applies, so list the folders explicitly
+    // (same trap as ScanPicker.androidlib and CinemaPlayer.androidlib).
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['java']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Shizuku API and provider (MIT, https://github.com/RikkaApps/Shizuku-API), pinned to the newest release (13.1.5, 2023-09).
+// 'api' makes them reach the app's APK. The provider is how the Shizuku app hands our app its connection.
+// GlBlitter (the SurfaceTexture -> Unity texture drawing) lives in CinemaPlayer.androidlib; compileOnly because that
+// module is already part of the app, so it is not packed twice.
+dependencies {
+    api 'dev.rikka.shizuku:api:13.1.5'
+    api 'dev.rikka.shizuku:provider:13.1.5'
+    compileOnly project(':unityLibrary:CinemaPlayer.androidlib')
+}

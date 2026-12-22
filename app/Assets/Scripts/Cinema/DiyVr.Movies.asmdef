@@ -1,0 +1,20 @@
+{
+    "name": "DiyVr.Movies",
+    "rootNamespace": "DiyVr.Movies",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Passthrough",
+        "DiyVr.Movies.Player",
+        "DiyVr.Movies.Screen",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

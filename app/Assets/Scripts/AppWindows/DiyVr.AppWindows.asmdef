@@ -1,0 +1,23 @@
+{
+    "name": "DiyVr.AppWindows",
+    "rootNamespace": "DiyVr.AppWindows",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Interaction",
+        "DiyVr.Movies.Player",
+        "DiyVr.Home.Registry",
+        "DiyVr.Ui",
+        "DiyVr.Hands",
+        "DiyVr.Hands.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using DiyVr.Diagnostics;
+using DiyVr.Home;
 using DiyVr.Passthrough;
 using DiyVr.Stereo;
 using DiyVr.Stereo.LensTool;
 using DiyVr.Tracking;
+using DiyVr.Ui;
 using DiyVr.Updater;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -50,6 +52,7 @@ namespace DiyVr.App
                 LeftShoulder = pad.leftShoulder.isPressed,
                 RightShoulder = pad.rightShoulder.isPressed,
                 RightStick = pad.rightStickButton.isPressed,
+                Start = pad.startButton.isPressed,
             };
 
             // The update prompt owns A (install) and B (later) while it is showing; hide them from the mapper,
@@ -57,7 +60,9 @@ namespace DiyVr.App
             // Scan align mode (ticket 3.3) owns the whole controller while it is open: hide every button.
             bool modal = global::DiyVr.Core.ControllerModal.IsOpen;
             if (modal) b = default(GamepadButtons);
-            bool prompt = UpdatePrompt.IsOpen || modal;
+            // The home menu owns A (select) and B (back) while it is open, and A also belongs to any UI element the gaze is on
+            // (otherwise selecting a button would also place a cube). The head tracking and everything else keep running.
+            bool prompt = UpdatePrompt.IsOpen || modal || HomeMenu.IsOpen || UiInput.GazeOnUi;
             if (_maskAB && !prompt && !b.A && !b.B) _maskAB = false;
             if (prompt || _maskAB) { _maskAB = true; b.A = false; b.B = false; }
 
@@ -84,6 +89,7 @@ namespace DiyVr.App
                 case GamepadAction.PlaceCube: if (testContent != null) testContent.PlaceCubeInFront(); break;
                 case GamepadAction.TogglePassthrough: if (passthrough != null) passthrough.Toggle(); break;
                 case GamepadAction.ToggleOverlay: if (overlay != null) overlay.Toggle(); break;
+                case GamepadAction.ToggleMenu: HomeMenu.RequestToggle(); break;
                 case GamepadAction.TogglePlanes:
                     if (_planes == null) _planes = FindFirstObjectByType<PlaneDebugView>();
                     if (_planes != null) _planes.Toggle();
