@@ -1,0 +1,26 @@
+{
+    "name": "DiyVr.Eyes.App",
+    "rootNamespace": "DiyVr.Eyes.App",
+    "references": [
+        "DiyVr.Eyes.Contract",
+        "DiyVr.Eyes.Core",
+        "DiyVr.Eyes.Cameras",
+        "DiyVr.Runtime",
+        "DiyVr.Interaction",
+        "DiyVr.Ui",
+        "DiyVr.Home.Registry",
+        "DiyVr.Thermal",
+        "DiyVr.PcVr",
+        "DiyVr.Movies",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

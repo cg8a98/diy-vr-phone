@@ -40,6 +40,7 @@ namespace DiyVr.Tests.InputAudit
             { "BigScreen/BigScreenController.cs", new Reader("ControllerModal.IsOwnedByOther", "game mode owns everything; pointer mode owns only on the screen") },
             { "Updater/UpdatePrompt.cs", new Reader("Answerable(", "A/B only when nothing else could want them") },
             { "Power/PowerController.cs", new Reader("WakeGate", "holds the controller while dimmed, so the waking press does nothing else") },
+            { "Eyes/App/EyeService.cs", new Reader("ControllerModal.Take", "dot screen only: owns the controller, B cancels") },
         };
 
         private static readonly Dictionary<string, Reader> Pinch = new Dictionary<string, Reader>
