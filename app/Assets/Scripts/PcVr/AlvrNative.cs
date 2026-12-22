@@ -46,10 +46,27 @@ namespace DiyVr.PcVr
     {
         public const byte HudMessageUpdated = 0, StreamingStarted = 1, StreamingStopped = 2, Haptics = 3, DecoderConfig = 4;
         [FieldOffset(0)] public byte tag;
+        [FieldOffset(1)] public byte codec; // DecoderConfig only (u8 right after the u8 tag)
         [FieldOffset(4)] public uint viewWidth;
         [FieldOffset(8)] public uint viewHeight;
         [FieldOffset(12)] public float refreshRateHint;
+        [FieldOffset(20)] public byte foveated; // StreamingStarted only
     }
+
+    /// <summary>One video packet (AlvrVideoFrameData), passed by value to the decoder callback.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct AlvrVideoFrameData
+    {
+        public IntPtr context;
+        public ulong timestampNs;
+        public IntPtr buffer;
+        public ulong size;
+    }
+
+    /// <summary>Called by ALVR on its own video thread. Return false when the frame was not taken. Must not call into ALVR.</summary>
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    public delegate bool AlvrDecoderInput(AlvrVideoFrameData frame);
 
     /// <summary>
     /// P/Invoke wrapper for libalvr_client_core.so (arm64, built by the "ALVR client core" workflow). A Rust panic inside the library
@@ -78,6 +95,15 @@ namespace DiyVr.PcVr
         [DllImport(Lib)] private static extern void alvr_send_view_params(AlvrViewParams[] viewParams);
         [DllImport(Lib)] private static extern void alvr_send_tracking(ulong pollTimestampNs, AlvrDeviceMotion[] motions,
             ulong motionCount, IntPtr handSkeletons, IntPtr eyeGazes);
+        [DllImport(Lib)] private static extern void alvr_set_decoder_input_callback(IntPtr context, IntPtr callback);
+        [DllImport(Lib)] private static extern ulong alvr_get_decoder_config(byte[] buffer);
+        [DllImport(Lib)] private static extern void alvr_report_frame_decoded(ulong timestampNs);
+        [DllImport(Lib)] private static extern void alvr_report_compositor_start(ulong timestampNs, [In, Out] AlvrViewParams[] two);
+        [DllImport(Lib)] private static extern void alvr_report_submit(ulong timestampNs, ulong vsyncQueueNs);
+
+        private static readonly AlvrViewParams[] CompositorViews = new AlvrViewParams[2];
+        private static AlvrDecoderInput _decoderInput; // the library keeps the pointer: the delegate must stay alive
+        private static IntPtr _decoderInputPtr;
 
         // One global reference to the activity for the life of the process: no leak per Start. It has to be handed over again on
         // every Start, because alvr_destroy() releases the library's Android context (c_api.rs) and using it unset aborts the app.
@@ -223,6 +249,65 @@ namespace DiyVr.PcVr
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (!_started) return;
             try { alvr_send_tracking(timestampNs, motions, (ulong)count, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { }
+#endif
+        }
+
+        // The video functions below only read or lock the client core context (c_api.rs): safe any time between Start and Stop.
+        // Stop must not be running (they would wait for it), which the _started guard and the video teardown order ensure.
+
+        /// <summary>Registers the video packet receiver. ALVR also asks the PC for a fresh full picture (IDR) when connected.</summary>
+        public static void SetDecoderInput(AlvrDecoderInput input)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started || input == null) return;
+            if (_decoderInput == null) { _decoderInput = input; _decoderInputPtr = Marshal.GetFunctionPointerForDelegate(input); }
+            try { alvr_set_decoder_input_callback(IntPtr.Zero, _decoderInputPtr); } catch (Exception) { }
+#endif
+        }
+
+        /// <summary>The codec setup bytes of the last DecoderConfig event. Call on the thread that polls events, right after it.</summary>
+        public static byte[] ReadDecoderConfig()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (_started)
+            {
+                try
+                {
+                    ulong len = alvr_get_decoder_config(null);
+                    if (len > 0 && len < 65536)
+                    {
+                        var bytes = new byte[len];
+                        alvr_get_decoder_config(bytes);
+                        return bytes;
+                    }
+                }
+                catch (Exception) { }
+            }
+#endif
+            return null;
+        }
+
+        public static void ReportFrameDecoded(ulong timestampNs)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started) return;
+            try { alvr_report_frame_decoded(timestampNs); } catch (Exception) { }
+#endif
+        }
+
+        public static void ReportCompositorStart(ulong timestampNs)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started) return;
+            try { alvr_report_compositor_start(timestampNs, CompositorViews); } catch (Exception) { }
+#endif
+        }
+
+        public static void ReportSubmit(ulong timestampNs, ulong vsyncQueueNs)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started) return;
+            try { alvr_report_submit(timestampNs, vsyncQueueNs); } catch (Exception) { }
 #endif
         }
     }

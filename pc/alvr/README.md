@@ -1,6 +1,6 @@
 # PC games on the headset: PC setup (ALVR + SteamVR)
 
-For Carlos. No programming needed. Three parts: **A** you can do today, **B** an optional test you can do today, **C** waits for a later app version.
+For Carlos. No programming needed. Three parts: **A** set up the PC, **B** an optional baseline test, **C** play on the headset with our app.
 
 **The one rule:** the ALVR program on the PC and the streaming code in our app must be the same version. Our app is built against **ALVR v20.14.1**. Install exactly that version on the PC. A newer ALVR on the PC will not work with our app.
 
@@ -32,21 +32,52 @@ In the ALVR Dashboard, under **Settings > Audio**, keep **Microphone** switched 
 
 The open-source PhoneVR app can already stream to ALVR. It only follows head **rotation** (no walking) and works with an older ALVR (v20.8.0 at the time of writing, see its README). If you want to feel the baseline, install the ALVR version its README names on the PC **instead of** v20.14.1, then undo that before part C. If you do not need the baseline, skip this part.
 
-## C. Waits for a later app version: our own PC mode
+## C. Play on the headset with our app
 
-This part does not work yet. The app code and the connection layer are in, but the streaming library has to be built once on GitHub (Actions, "ALVR client core") and the picture from the PC comes in a following ticket. The Home menu tile "PC games (trial)" exists and switches the connection on.
+This is new and has **never run on a real phone yet**. Do the first test with the SteamVR home room, not a game.
 
-When it is ready, the steps will be:
-1. Install our newest app build on the phone. Open it. In the Home menu, Apps group, choose **PC games (trial)**. In this trial the PC receives your head movement, but **no picture comes back to the headset yet**.
-2. The status line says "looking for your PC on the Wi-Fi". On the PC, open the ALVR Dashboard. After a few seconds the phone appears in the **Connections** list as a new device.
-3. The status line says "waiting for approval on the PC". On the PC press **Trust** next to the phone's entry. Only a phone you press Trust for can connect.
-4. Status changes to "connected". Start a SteamVR game from the Dashboard or from Steam.
+### Settings in the ALVR Dashboard (once)
+1. Open the ALVR Dashboard and click **Settings** on the left.
+2. Tab **Video**, **Preferred codec**: choose **H264** for the first test. (HEVC looks better at the same bitrate; try it later.)
+3. Tab **Video**, **Bitrate**: choose **Constant**, **30 Mbps**.
+4. Tab **Video**, the two resolution settings (**Transcoding view resolution** and **Emulated headset view resolution**): choose **Low** for the first test, later **Medium**.
+5. Tab **Video**, **Preferred framerate**: **60**.
+6. Tab **Video**, **Foveated encoding**: switch **off**.
+7. Tab **Audio**, **Game audio**: on. **Microphone**: **off**.
 
-**How you will know it worked:** the status line says "connected, sending your head movement", SteamVR on the PC shows a headset that moves when you turn and walk.
+**How you know it worked:** the settings stay as you set them after closing and reopening the Dashboard.
 
-While PC mode is on, the camera view, hand tracking and plane detection are switched off to save heat and battery. They come back by themselves when you switch PC mode off or leave the app. Only your head position goes to the PC. Camera pictures, hands and room data never leave the phone.
+### First test: the SteamVR home room
+1. Install the newest app build on the phone and open it. Put the phone on the 5 GHz or 6 GHz Wi-Fi.
+2. On the PC, open the ALVR Dashboard.
+3. In the headset, open the Home menu (START), Apps group, and choose **PC games (trial)**. The tile says "Looking for PC".
+4. On the PC, in **Connections**, press **Trust** next to the phone (only needed the first time).
+5. Press **Launch SteamVR** in the Dashboard if SteamVR did not start by itself.
+6. Put the headset on. You first see "Waiting for the picture from the PC...", then the SteamVR home room.
+7. Turn your head slowly, then quickly. The room should stand still; on a quick turn you may see a black edge for a moment.
+8. Walk one step left and right.
+9. To stop without a controller: **look down at your feet for 1 second**. A small panel appears; keep looking at **Back to VR Home** until the bar under it is full (about 1.5 seconds). **Keep playing** closes it, and so does looking up. (A controller paired with the phone also works: A on a button, or START.)
+
+**How you know it worked:** both eyes show the home room in depth, it stays put when you turn, and the tile says "Playing".
+
+### Sound, controller, leaving
+- **Sound** of the game comes out of the **phone** (its speaker, or Bluetooth or USB headphones paired with the phone). If you want it on the PC instead, switch Game audio off in ALVR.
+- **Xbox controller:** pair it with the **PC** for games. Our app does not send controller buttons to the PC. A controller paired with the PC cannot open the headset menu; look down at your feet for 1 second to leave.
+- While the PC picture shows, the room scan, planes and placed objects are not drawn. The boundary grid, depth warnings, menus and notifications still are.
+- If tracking is lost, a yellow message appears and the camera view comes back until tracking returns.
+
+### If something goes wrong
+| You see | Do this |
+|---|---|
+| "HEVC not possible, set H.264 in ALVR" | Set Preferred codec to H264 (step 2 above), then switch the tile off and on. |
+| "switch Foveated encoding off in ALVR" | Step 6 above, then switch the tile off and on. |
+| "Waiting for the picture" for more than 20 seconds | Check SteamVR is running on the PC; switch the tile off and on; restart SteamVR. |
+| Stutter or blocky picture | Lower bitrate to 20 Mbps and resolution to Low; move closer to the router. |
+| "Not in this build" | Tell me: the streaming library was not packed into that app build. |
+
+While PC mode is on, the camera view, hand tracking and plane detection are switched off to save heat and battery. They come back when you switch PC mode off or leave the app. Only your head position goes to the PC. Camera pictures, hands and room data never leave the phone.
 
 ## USB cable
 
 - **ALVR itself:** its official USB support is an ADB port-forward meant for the Quest headset (the PC talks to the headset through a cable). It is not a documented option for plain Android phones.
-- **For our phone:** USB tethering (phone settings, "USB tethering") makes the cable behave like a small network. That is an ordinary network as far as ALVR is concerned, so it may work and would charge the phone at the same time. **This is untested** with our app; we try it once video is in. The milestone plan keeps "USB cable link that charges the phone" as an optional extra.
+- **For our phone:** USB tethering (phone settings, "USB tethering") makes the cable behave like a small network. That is an ordinary network as far as ALVR is concerned, so it may work and would charge the phone at the same time. **This is untested** with our app; try it only after the Wi-Fi test works. The milestone plan keeps "USB cable link that charges the phone" as an optional extra.

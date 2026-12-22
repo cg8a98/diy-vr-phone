@@ -6,6 +6,7 @@ using DiyVr.Home;
 using DiyVr.HomeSpaceFeature;
 using DiyVr.Keyboard;
 using DiyVr.Notifications;
+using DiyVr.PcVr;
 using DiyVr.Power;
 using DiyVr.Room;
 using DiyVr.Thermal;
@@ -28,6 +29,7 @@ namespace DiyVr.Tests.HomeTiles
             ThermalGovernorBootstrap.RegisterTiles();
             AppWindowsBootstrap.Register();
             HomeSpaceBootstrap.RegisterTiles();
+            PcVrHost.RegisterTile();
             PowerBootstrap.RegisterTiles();
             KeyboardBootstrap.RegisterTiles();
         }
@@ -87,6 +89,12 @@ namespace DiyVr.Tests.HomeTiles
             foreach (string s in new[] { RoomReskin.NotReadyText, "3/10 collected (paused, camera view)", "Done: 10/10 in 59:59", "Re-skin stopped: the scan changed",
                          "No free floor spots found for the collectibles", "The scan has no meshes to re-skin", "Re-skin: theme shader missing" })
                 texts.Add(ReskinBootstrap.TileText(s));
+
+            foreach (PcVrState s in System.Enum.GetValues(typeof(PcVrState)))
+            {
+                texts.Add(PcVrMode.ShortFor(s));
+                texts.Add(PcVrMode.ShortFor(s, true));
+            }
 
             var pairs = new List<KeyValuePair<string, string>>();
             foreach (string t in texts) pairs.Add(new KeyValuePair<string, string>("Tile", t));

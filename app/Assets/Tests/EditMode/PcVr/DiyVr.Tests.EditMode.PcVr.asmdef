@@ -4,6 +4,8 @@
     "references": [
         "DiyVr.Runtime",
         "DiyVr.PcVr",
+        "DiyVr.Ui",
+        "DiyVr.Power.Shared",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
