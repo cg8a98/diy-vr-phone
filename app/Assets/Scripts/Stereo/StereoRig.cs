@@ -26,10 +26,15 @@ namespace DiyVr.Stereo
         private Mesh _leftMesh, _rightMesh;
         private int _builtW, _builtH;
         private LensProfile _runtimeDefault;
-        private float _resolutionScale = 1f, _sharpScale = 1f;
+        private float _resolutionScale = 1f, _builtSharp = 1f;
+        private bool _saving;
 
         public const float MinResolutionScale = 0.5f;
-        public const float MaxSharpScale = 1.5f;
+        /// <summary>
+        /// Extra pixels for the corrected lens direction, whose wider view would otherwise leave the middle too soft
+        /// (0.68 texture pixels per screen pixel). Dropped as soon as the phone has to save power.
+        /// </summary>
+        public const float CorrectedLensScale = 1.3f;
 
         public Camera LeftEye { get { return _left; } }
         public Camera RightEye { get { return _right; } }
@@ -63,8 +68,13 @@ namespace DiyVr.Stereo
             get { return _leftRt != null ? new Vector2Int(_leftRt.width, _leftRt.height) : Vector2Int.zero; }
         }
 
-        /// <summary>Extra pixels bought back by foveated drawing (ticket 9.1), 1 to 1.5. Multiplies the other scales.</summary>
-        public float SharpScale { get { return _sharpScale; } }
+        /// <summary>The extra scale the current textures were built with: 1.3, or 1 (old lens direction, heat, eco).</summary>
+        public float SharpScale { get { return _builtSharp; } }
+
+        private float WantedSharp(LensProfile lens)
+        {
+            return _saving || lens.lensDirection == LensProfile.OldDirection ? 1f : CorrectedLensScale;
+        }
 
         /// <summary>Eye picture size without <see cref="SharpScale"/>: what a PC should stream.</summary>
         public Vector2Int UnsharpenedEyeSize
@@ -72,7 +82,7 @@ namespace DiyVr.Stereo
             get
             {
                 var s = EyeTextureSize;
-                return new Vector2Int(Mathf.RoundToInt(s.x / _sharpScale), Mathf.RoundToInt(s.y / _sharpScale));
+                return new Vector2Int(Mathf.RoundToInt(s.x / _builtSharp), Mathf.RoundToInt(s.y / _builtSharp));
             }
         }
 
@@ -82,18 +92,21 @@ namespace DiyVr.Stereo
 
         public void SetResolutionScale(float scale)
         {
-            SetScales(scale, _sharpScale);
+            SetScales(scale, _saving);
         }
 
-        /// <summary>Sets both scales with at most one new pair of textures. True when new ones were made.</summary>
-        public bool SetScales(float resolution, float sharp)
+        /// <summary>
+        /// The heat scale, and whether to save power (heat or eco: no extra lens pixels). At most one new pair of
+        /// textures; true when new ones were made.
+        /// </summary>
+        public bool SetScales(float resolution, bool savePower)
         {
-            if (float.IsNaN(resolution) || float.IsNaN(sharp)) return false;
+            if (float.IsNaN(resolution)) return false;
             resolution = Mathf.Clamp(resolution, MinResolutionScale, 1f);
-            sharp = Mathf.Clamp(sharp, 1f, MaxSharpScale);
-            if (Mathf.Approximately(resolution, _resolutionScale) && Mathf.Approximately(sharp, _sharpScale)) return false;
+            float before = WantedSharp(Active);
+            _saving = savePower;
+            if (Mathf.Approximately(resolution, _resolutionScale) && Mathf.Approximately(before, WantedSharp(Active))) return false;
             _resolutionScale = resolution;
-            _sharpScale = sharp;
             if (_leftRt == null || _rightRt == null) return false;
             RecreateEyeTextures();
             return true;
@@ -121,7 +134,8 @@ namespace DiyVr.Stereo
         private void ComputeEyeSize(LensProfile lens, out int eyeW, out int eyeH)
         {
             float longSide = Mathf.Max(_builtW, _builtH), shortSide = Mathf.Max(1, Mathf.Min(_builtW, _builtH));
-            float s = lens.renderScale * _resolutionScale * _sharpScale;
+            _builtSharp = WantedSharp(lens);
+            float s = lens.renderScale * _resolutionScale * _builtSharp;
             eyeW = Mathf.Max(16, Mathf.RoundToInt(longSide * 0.5f * s));
             eyeH = Mathf.Max(16, Mathf.RoundToInt(shortSide * s));
         }

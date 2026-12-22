@@ -29,9 +29,6 @@ namespace DiyVr.Foveation
 
     public static class FoveationMath
     {
-        /// <summary>Eye textures grow by this while foveation works: a sharper middle for about the same cost.</summary>
-        public const float SharpScale = 1.3f;
-
         /// <summary>The sharp area is this much smaller (in angle) while it follows the eyes.</summary>
         public const float FollowScale = 0.75f;
 
@@ -113,21 +110,15 @@ namespace DiyVr.Foveation
             return FoveationLevel.Medium;
         }
 
-        /// <summary>Film or PC game: off (small text near the edge). Otherwise the owner's level, raised by heat.</summary>
-        public static FoveationLevel Effective(FoveationLevel chosen, int heatStep, bool mediaShown)
+        /// <summary>
+        /// Film or PC game: off (small text near the edge). Otherwise the owner's level, raised by heat only when
+        /// foveation has already worked on this phone.
+        /// </summary>
+        public static FoveationLevel Effective(FoveationLevel chosen, int heatStep, bool mediaShown, bool proven)
         {
             if (mediaShown) return FoveationLevel.Off;
-            var floor = HeatFloor(heatStep);
+            var floor = proven ? HeatFloor(heatStep) : FoveationLevel.Off;
             return floor > chosen ? floor : chosen;
-        }
-
-        /// <summary>
-        /// The extra eye texture scale. Only once foveation is known to work, never for a film or PC game, never for an
-        /// owner who chose Off, and not on the old lens correction (its middle has spare pixels already).
-        /// </summary>
-        public static float RenderScale(bool working, FoveationLevel chosen, bool mediaShown, bool oldLens)
-        {
-            return working && !mediaShown && !oldLens && chosen != FoveationLevel.Off ? SharpScale : 1f;
         }
 
         public static FoveationLevel Next(FoveationLevel level)
