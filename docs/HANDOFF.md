@@ -14,20 +14,22 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 |---|---|---|
 | 2.1-2.6, 1.24 | #50-#83 | Merged. Pinch fixes in v0.1.124 wait for his five-button test |
 | 3.1-3.3 scan, markers, align | #75 #76 #78 | Merged, wait for his marker and align tests |
-| 3.4 accuracy tool | - | In progress; the tape values are typed in on the phone and never reach git |
+| 3.4 accuracy tool | #96 | Merged. The tape values are typed in on the phone and never reach git |
 | 3.5 boundary | #85 | Merged. `RoomBoundary` API: Raycast, RandomFreePoint, SetProbe |
 | 3.6 + 3.7 depth warnings, camera peek | #90 | Merged |
 | 3.8 re-skin proof of concept | #94 | Merged |
 | 4.1 cinema player | #87 | Merged |
-| 4.2 Jellyfin | #92 | In progress |
-| 5.1 PC VR trial | #91 | In progress. Connection and head pose only; the picture is the next ticket |
-| 7.x heat control | #89 | Merged. A 30 fps step is still open (needs frame-time-dependent pose prediction) |
-| VH.0 UI kit and home menu | #88 | Merged |
-| VH.0b menu tiles, manifest check | - | In progress |
+| 4.2 Jellyfin | #92 | Merged |
+| 5.1 PC VR connection and head pose | #91 | Merged. The ALVR library is built and cached by the workflow "ALVR client core" |
+| 5.2 PC VR picture | #98 | Reviewed; merged once CI is green |
+| 7.1 heat control, 7.2 longer sessions | #89 #99 | Merged. `BusyRegistry.Set(key, bool)` keeps the 30 fps step and the idle dimmer away from films and games |
+| VH.0 UI kit, home menu, tiles, manifest check | #88 #95 | Merged |
 | VH.1 notifications | #86 | Merged |
 | VH.2 phone app window trial | #93 | Merged; needs Shizuku on the phone. The owner decides whether to try it |
-| VH.3 app windows | - | In progress, built ahead of the trial's result |
-| VH.4 typing, VH.5 home space | - | After VH.3 |
+| VH.3 app windows | #97 | Merged, built ahead of the trial's result |
+| VH.4 typing, controller ownership | #100 #101 | Merged |
+| VH.4c input audit | #103 | In progress |
+| VH.5 home space | #102 | Reviewed; merged once CI is green |
 
 ## Controller map (Xbox)
 - START: home menu (A selects, right stick scrolls, B closes). Every feature without its own button is a tile there (`HomeMenu.Register`). Do not claim new buttons.
@@ -37,6 +39,10 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 - Placing cubes is off until "Pinch places cubes" is switched on (menu, Tools).
 
 ## Gotchas
+- A new manifest entry needs a line in `scripts/apk-manifest-expected.txt`; CI checks the built APK against it. A home menu status text may be 19 characters at most (`Tests/EditMode/HomeTiles`).
+- A feature that takes the controller uses `ControllerModal.Take(this)` and `Release(this)`. There is no shared on/off switch any more.
+- An uncaught exception on a Java background thread kills the whole app: use `SafeTask`. `scripts/test-shell-java.sh` tests the plain Java parts.
+- Merges in quick succession: only the newest waiting main build runs, so not every merge gets its own release.
 - Unity can't be opened in the cloud container; CI (GameCI) is the compiler, 20-30 minutes per run. Every new file needs a .meta.
 - `il2cpp` can crash with "Segmentation fault" (exit code 139) without any compiler error. Re-run the failed job once before looking for a cause.
 - GitHub GraphQL is blocked: use `gh api` REST. CI artifact downloads and remote branch deletion are blocked.
@@ -52,6 +58,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 None.
 
 ## Next steps (in order)
-1. Finish the tickets marked in progress, then PC VR picture, VH.4 and VH.5.
+1. Merge what is reviewed (#98, #102, #103) and add each feature to the live test list with its release number.
 2. The owner works through the live test list; fix what fails first.
-3. When nothing can be built without his results, agree new scope with him.
+3. The planned roadmap up to Milestone 7 is then built. New scope is agreed with the owner before it is started.
+4. Still open, not urgent: the ALVR library is not aligned for 16 KB memory pages (the S23 Ultra does not need it).
