@@ -3,7 +3,7 @@
 Updated: 2026-12-22 by PM
 
 ## Current phase and milestone
-Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 and asked to build ahead of his tests. Milestone 1 is accepted. Milestones 2 (Hands) and 3 (Room) are built and wait for his acceptance tests. VR Home, Milestones 4 (Cinema), 5 (PC VR) and 7 (heat) are built too and wait for his tests. Now: Milestones 6 (big screen for flat PC games), 8 (eye tracking software) and 9.1 (foveated rendering).
+Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 and asked to build ahead of his tests. Milestone 1 is accepted. Milestones 2 (Hands) and 3 (Room) are built and wait for his acceptance tests. VR Home, Milestones 4 (Cinema), 5 (PC VR) and 7 (heat) are built too and wait for his tests. So are Milestones 6 (big screen for flat PC games), 8 (eye tracking software, 8.1-8.3) and 9.1 (foveated rendering). Nothing is being built right now.
 
 - Last release the owner tested: v0.1.124. The newest one is on the GitHub releases page.
 - His test list is a live page outside git (link in project memory, `december-sprint`). Every merged feature gets an entry there; read his results there first.
@@ -35,8 +35,8 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 | 8.1 eye tracking maths | #107 | Merged. Tested on drawn eyes only; a full pupil search takes 4-5 ms on a PC, following 0.7 ms |
 | 8.2 USB eye cameras, buying guide | #106 | Merged. No camera has been tried yet; the owner has bought none |
 | 8.3 calibration, live view, eye pointer | #109 | Merged. Works with drawn "test eyes" without cameras |
-| 1.25 lens correction direction (bug since 1.4) | #111 | See the PR for its state. Menu tile "Lens correction" switches new / old |
-| 9.1 foveated rendering | #110 | See the PR for its state; needs 1.25 first |
+| 1.25 lens correction direction (bug since 1.4) | #111 | Merged. Menu tile "Lens correction" switches new / old |
+| 9.1 sharper eye pictures, foveated rendering | #110 | Merged. Eye textures are 1.3x with the corrected lens direction (heat and eco: 1.0). Foveation ("Sharp centre") is Off until the owner tries it; never run on the phone yet |
 
 ## Controller map (Xbox)
 - START: home menu (A selects, right stick scrolls, B closes). Every feature without its own button is a tile there (`HomeMenu.Register`). Do not claim new buttons.
@@ -60,6 +60,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 - Native Rust code (ALVR) aborts the whole app on a panic; C# try/catch does not help. Check preconditions before the call.
 - Passthrough is mono at infinity; near virtual objects won't align perfectly until depth reprojection. Camera image age is about 170 ms.
 - Eye pictures stay in memory: never saved, logged or sent. Only calibration numbers are stored, on the phone.
+- Foveation cannot be switched off on a texture, so switching it off makes new eye textures. `CrashGuard` keeps it off after a crash. Its C file has its own test (`Plugins/Android/Foveation/Tests~/run.sh`), which CI does not run.
 - The big screen's virtual controller needs Android 15 or newer on the phone and has no rumble.
 - Never commit scan files, room measurements or personal data.
 
@@ -67,8 +68,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 None.
 
 ## Next steps (in order)
-1. Finish #111 and #110, and add each to the live test list with its release number.
-2. The owner works through the live test list; fix what fails first.
-3. After that, nothing is left to build without his tests or hardware: new scope is agreed with him before it is started.
-4. Before any infrared light is wired: eye-safety calculation and LED resistor values by the PM, wiring photos reviewed.
-5. Still open, not urgent: the ALVR library is not aligned for 16 KB memory pages (the S23 Ultra does not need it).
+1. The owner works through the live test list, the lens correction first; fix what fails first.
+2. Nothing is left to build without his tests or hardware: new scope is agreed with him before it is started.
+3. Before any infrared light is wired: eye-safety calculation and LED resistor values by the PM, wiring photos reviewed.
+4. Still open, not urgent: the ALVR library is not aligned for 16 KB memory pages (the S23 Ultra does not need it).
