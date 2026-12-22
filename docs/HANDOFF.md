@@ -21,15 +21,15 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 | 4.1 cinema player | #87 | Merged |
 | 4.2 Jellyfin | #92 | Merged |
 | 5.1 PC VR connection and head pose | #91 | Merged. The ALVR library is built and cached by the workflow "ALVR client core" |
-| 5.2 PC VR picture | #98 | Reviewed; merged once CI is green |
+| 5.2 PC VR picture | #98 | Merged |
 | 7.1 heat control, 7.2 longer sessions | #89 #99 | Merged. `BusyRegistry.Set(key, bool)` keeps the 30 fps step and the idle dimmer away from films and games |
 | VH.0 UI kit, home menu, tiles, manifest check | #88 #95 | Merged |
 | VH.1 notifications | #86 | Merged |
 | VH.2 phone app window trial | #93 | Merged; needs Shizuku on the phone. The owner decides whether to try it |
 | VH.3 app windows | #97 | Merged, built ahead of the trial's result |
 | VH.4 typing, controller ownership | #100 #101 | Merged |
-| VH.4c input audit | #103 | In progress |
-| VH.5 home space | #102 | Reviewed; merged once CI is green |
+| VH.4c input audit | #103 | Reviewed; see the PR for its state |
+| VH.5 home space | #102 | Reviewed; see the PR for its state |
 
 ## Controller map (Xbox)
 - START: home menu (A selects, right stick scrolls, B closes). Every feature without its own button is a tile there (`HomeMenu.Register`). Do not claim new buttons.
@@ -58,7 +58,7 @@ Phase 6 (Build), "December sprint": the owner has extra usage until 2027-01-03 a
 None.
 
 ## Next steps (in order)
-1. Merge what is reviewed (#98, #102, #103) and add each feature to the live test list with its release number.
+1. Merge what is reviewed (#102, #103) and add each feature to the live test list with its release number.
 2. The owner works through the live test list; fix what fails first.
 3. The planned roadmap up to Milestone 7 is then built. New scope is agreed with the owner before it is started.
 4. Still open, not urgent: the ALVR library is not aligned for 16 KB memory pages (the S23 Ultra does not need it).

@@ -45,3 +45,6 @@ app/*.csproj
 app/*.sln
 app/.vs/
 app/Assets/Plugins/Android/*.keystore
+
+# Python
+__pycache__/
