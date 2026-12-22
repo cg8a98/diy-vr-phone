@@ -1,4 +1,5 @@
 using DiyVr.Hands;
+using DiyVr.Power;
 using DiyVr.Stereo;
 using UnityEngine;
 
@@ -10,17 +11,17 @@ namespace DiyVr.Thermal
         private static int _savedFrameCap = -2; // -2 = nothing saved
 
         /// <summary>Hand tracking and picture size. Either argument may be null (feature not there).</summary>
-        public static void Apply(int level, HandTrackingService hands, StereoRig rig)
+        public static void Apply(int level, HandTrackingService hands, StereoRig rig, bool halfRate = false)
         {
-            if (hands != null) hands.MaxRate = ThermalLevels.HandLimiterRate(level);
-            if (rig != null) rig.ResolutionScale = ThermalLevels.ResolutionScale(level);
-            ApplyFrameCap(level);
+            if (hands != null) hands.MaxRate = PowerLimits.CombineRate(ThermalLevels.HandLimiterRate(level), PowerLimits.HandRateCap);
+            if (rig != null) rig.ResolutionScale = Mathf.Min(ThermalLevels.ResolutionScale(level), PowerLimits.ResolutionCap);
+            ApplyFrameCap(level, halfRate);
         }
 
         /// <summary>Frame cap: only the last level lowers it, and the original cap comes back afterwards. Display mode is untouched.</summary>
-        public static void ApplyFrameCap(int level)
+        public static void ApplyFrameCap(int level, bool halfRate = false)
         {
-            int cap = ThermalLevels.FrameCap(level);
+            int cap = halfRate ? HalfRateLogic.FrameCap : ThermalLevels.FrameCap(level);
             if (cap > 0)
             {
                 if (_savedFrameCap == -2) _savedFrameCap = Application.targetFrameRate;

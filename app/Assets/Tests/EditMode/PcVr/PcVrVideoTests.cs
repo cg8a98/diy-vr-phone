@@ -149,6 +149,23 @@ namespace DiyVr.Tests.PcVr
         }
 
         [Test]
+        public void PcModeCountsAsBusyOnlyWhileOn()
+        {
+            DiyVr.Power.BusyRegistry.Clear();
+            var machine = new PcVrStateMachine();
+            machine.Changed += PcVrHost.ReportBusy;
+            machine.Start(false, 0f);
+            Assert.IsFalse(DiyVr.Power.BusyRegistry.Any, "unavailable is not busy");
+            machine.Start(true, 1f);
+            Assert.IsTrue(DiyVr.Power.BusyRegistry.Any);
+            machine.OnStreamingStarted(2f);
+            machine.OnStreamingStopped(3f);
+            Assert.IsTrue(DiyVr.Power.BusyRegistry.Any, "a lost connection is still PC mode");
+            machine.Stop();
+            Assert.IsFalse(DiyVr.Power.BusyRegistry.Any);
+        }
+
+        [Test]
         public void EveryTileStatusIsShortEnoughForItsRow()
         {
             foreach (PcVrState s in System.Enum.GetValues(typeof(PcVrState)))

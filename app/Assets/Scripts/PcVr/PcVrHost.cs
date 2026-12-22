@@ -94,6 +94,7 @@ namespace DiyVr.PcVr
             Instance = this;
             _video = new PcVrVideo();
             _machine.Changed += s => { var h = StateChanged; if (h != null) h(s); };
+            _machine.Changed += ReportBusy;
             _gameMode = new PcVrGameMode(new IGameModeSwitch[]
             {
                 new BehaviourSwitch<PassthroughController>("camera view", () => FindFirstObjectByType<PassthroughController>()),
@@ -320,6 +321,20 @@ namespace DiyVr.PcVr
 
         private void OnApplicationPause(bool paused) { if (paused) StopMode(); }
         private void OnApplicationQuit() { StopMode(); }
-        private void OnDestroy() { if (Instance == this) { StopMode(); Instance = null; } }
+        private void OnDestroy()
+        {
+            if (Instance != this) return;
+            StopMode();
+            DiyVr.Power.BusyRegistry.Set(BusyKey, false);
+            Instance = null;
+        }
+
+        public const string BusyKey = "pcvr";
+
+        /// <summary>While PC mode is on, heat and idle saving must not dim or halve the picture.</summary>
+        public static void ReportBusy(PcVrState s)
+        {
+            DiyVr.Power.BusyRegistry.Set(BusyKey, s != PcVrState.Off && s != PcVrState.Unavailable);
+        }
     }
 }

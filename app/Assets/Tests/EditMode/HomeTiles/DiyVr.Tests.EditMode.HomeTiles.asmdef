@@ -13,6 +13,7 @@
         "DiyVr.Thermal",
         "DiyVr.AppWindows",
         "DiyVr.PcVr",
+        "DiyVr.Power",
         "DiyVr.Keyboard",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

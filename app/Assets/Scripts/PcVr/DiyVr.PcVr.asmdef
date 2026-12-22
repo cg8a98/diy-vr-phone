@@ -10,7 +10,8 @@
         "Unity.XR.ARFoundation",
         "DiyVr.Ui",
         "DiyVr.Movies.Player",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "DiyVr.Power.Shared"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
