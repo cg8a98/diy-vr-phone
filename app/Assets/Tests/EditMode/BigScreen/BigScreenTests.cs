@@ -3,6 +3,7 @@ using DiyVr.AppWindows;
 using DiyVr.BigScreen;
 using DiyVr.Core;
 using DiyVr.Home;
+using DiyVr.PcVr;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -162,11 +163,16 @@ namespace DiyVr.Tests.BigScreenTests
         {
             public int Closed;
             public void RequestPermission() { }
-            public void BindService() { }
-            public string ServiceState() { return "none"; }
-            public string PollResult() { return string.Empty; }
-            public IWindowPicture CreatePicture() { return null; }
-            public void Open(IWindowPicture picture) { }
+            public int Session, Opens;
+            public string State = "none";
+            public readonly Queue<string> Results = new Queue<string>();
+            public void BindService() { State = "connected"; }
+            public void SetSession(int session) { Session = session; }
+            public string ServiceState() { return State; }
+            public string PollResult() { return Results.Count > 0 ? Results.Dequeue() : string.Empty; }
+            public IWindowPicture CreatePicture() { return Pictures ? new FakePicture() : null; }
+            public bool Pictures;
+            public void Open(IWindowPicture picture) { Opens++; }
             public void StartApp(string package) { }
             public void Touch(int action, float x, float y) { }
             public void Back() { }
@@ -178,7 +184,108 @@ namespace DiyVr.Tests.BigScreenTests
             public string ListApps() { return "com.limelight\tMoonlight\ncom.a.calc\tCalculator\n"; }
         }
 
+        private sealed class FakePicture : IWindowPicture
+        {
+            public Texture Picture { get { return null; } }
+            public bool Ready { get { return true; } }
+            public string Error { get { return string.Empty; } }
+            public int Frames { get { return 0; } }
+            public void Update() { }
+            public void Release() { }
+        }
+
+        private sealed class Switch : IGameModeSwitch
+        {
+            public string Name { get { return "switch"; } }
+            public bool IsOn { get; private set; }
+            public void SetOn(bool on) { IsOn = on; }
+            public Switch() { IsOn = true; }
+        }
+
+        private sealed class ShizukuUp : IWindowBackend
+        {
+            public string ShizukuState() { return "installed=1;running=1;permission=1;forever=0;version=13;uid=2000;prev11=0;asked=-2"; }
+            public void RequestPermission() { }
+            public void BindService() { }
+            public void UnbindService() { }
+            public string ServiceState() { return "none"; }
+            public string PollResult() { return string.Empty; }
+            public IWindowPicture CreatePicture() { return null; }
+            public void Open(int id, IWindowPicture picture) { }
+            public void StartApp(int id, string package) { }
+            public void Touch(int id, int action, float x, float y) { }
+            public void Key(int id, int keyCode) { }
+            public void Text(int id, string text) { }
+            public void Close(int id) { }
+            public void Probe(int id) { }
+            public string ListApps() { return string.Empty; }
+            public Texture2D Icon(string package, int size, Color32 background) { return null; }
+        }
+
         private BigScreenController _controller;
+
+        private BigScreenController Start(FakeBackend backend)
+        {
+            PlayerPrefs.SetString("bigscreen.app", "com.limelight");
+            _controller = BigScreenController.Create(backend);
+            _controller.Open();
+            return _controller;
+        }
+
+        [Test]
+        public void Restart_IgnoresLateAnswers_AndGivesUpAfterATimeLimit()
+        {
+            DiyVr.AppWindows.AppWindows.UseBackend(new ShizukuUp());
+            var backend = new FakeBackend { Pictures = true };
+            Start(backend);
+            _controller.RunUpdate(1f, 0.016f);
+            int first = backend.Session;
+            Assert.AreEqual(1, backend.Opens);
+
+            _controller.Open(); // restart: the old close is still on its way
+            _controller.RunUpdate(2f, 0.016f);
+            Assert.AreEqual(2, backend.Opens, "the new session opens its own screen");
+            backend.Results.Enqueue(first + "|open|4:fail:old");
+            backend.Results.Enqueue(first + "|probe|tasks=0;secure=0;pad=0");
+            _controller.RunUpdate(3f, 0.016f);
+            Assert.AreEqual(BigScreenState.Opening, _controller.Machine.State);
+
+            _controller.RunUpdate(30f, 0.016f);
+            Assert.AreEqual(BigScreenState.Problem, _controller.Machine.State);
+            Assert.AreEqual(BigScreenMachine.TimeoutText, _controller.Machine.Message);
+        }
+
+        [Test]
+        public void PcVrAndBigScreen_InEitherOrder_LeaveTheSwitchesAsTheyWere()
+        {
+            var switches = new[] { new Switch(), new Switch(), new Switch() };
+            var pcvr = new DiyVr.PcVr.PcVrGameMode(switches);
+            Start(new FakeBackend());
+            _controller.CloseAll();
+            _controller.UseSwitches(switches);
+            _controller.StopFilm = () => { };
+
+            // Big screen first, then PC VR starts.
+            _controller.Open();
+            Assert.IsFalse(switches[0].IsOn);
+            DiyVr.PcVr.PcVrHost.AnnounceGameMode();
+            pcvr.Enter();
+            Assert.IsFalse(_controller.IsOn);
+            Assert.IsFalse(PcPicture.Shown);
+            foreach (var s in switches) Assert.IsFalse(s.IsOn, "off during the PC game");
+            pcvr.Exit();
+            foreach (var s in switches) Assert.IsTrue(s.IsOn);
+
+            // PC VR first, then the big screen.
+            pcvr.Enter();
+            PcPicture.Shown = true;
+            _controller.StopPcVr = () => { pcvr.Exit(); PcPicture.Shown = false; };
+            _controller.Open();
+            Assert.IsTrue(PcPicture.Shown);
+            _controller.CloseAll();
+            Assert.IsFalse(PcPicture.Shown);
+            foreach (var s in switches) Assert.IsTrue(s.IsOn);
+        }
 
         [TearDown]
         public void Clean()
@@ -190,6 +297,7 @@ namespace DiyVr.Tests.BigScreenTests
             }
             PlayerPrefs.DeleteKey("bigscreen.app");
             PcPicture.Shown = false;
+            DiyVr.AppWindows.AppWindows.UseBackend(null);
         }
 
         [Test]

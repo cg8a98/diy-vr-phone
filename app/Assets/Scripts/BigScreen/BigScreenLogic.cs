@@ -86,7 +86,9 @@ namespace DiyVr.BigScreen
     /// <summary>Where the session is, and who has the controller: the pointer (our app) or the game.</summary>
     public sealed class BigScreenMachine
     {
-        public const float ProbeGraceSeconds = 6f;
+        public const float ProbeGraceSeconds = 6f, StepTimeoutSeconds = 20f;
+        public const string TimeoutText = "The screen did not open in time. Choose Restart.";
+        private float _timedFrom;
         public const string NoPictureText = "The app has not drawn a picture yet. Look for its message on the phone.";
 
         public BigScreenState State { get; private set; }
@@ -173,7 +175,15 @@ namespace DiyVr.BigScreen
 
         public void Close() { GameHasController = false; Set(BigScreenState.Off, string.Empty); }
 
-        private void Set(BigScreenState state, string message) { State = state; Message = message; }
+        /// <summary>Opening and starting may each take this long, no longer.</summary>
+        public void Tick(float now)
+        {
+            if (State != BigScreenState.Opening && State != BigScreenState.Starting) return;
+            if (_timedFrom < 0f) _timedFrom = now;
+            else if (now - _timedFrom > StepTimeoutSeconds) Fail(TimeoutText);
+        }
+
+        private void Set(BigScreenState state, string message) { State = state; Message = message; _timedFrom = -1f; }
 
         public static bool Ok(string wire) { return wire != null && wire.Contains(":ok:"); }
 

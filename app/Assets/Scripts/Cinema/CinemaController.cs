@@ -120,6 +120,7 @@ namespace DiyVr.Movies
             _hasRequest = true;
             if (Player == null) { Player = CreateBackend(); AttachPlayer(); }
             EnsureScreen();
+            Cinema.RaiseStarting();
             if (Settings.DarkRoom) _dark.Enter();
             Screen.PlaceInFront(FindHead());
             Screen.SetVisible(true);

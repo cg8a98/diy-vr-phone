@@ -63,6 +63,22 @@ namespace DiyVr.BigScreen
         private PadState _sent;
         private string _shownMessage;
 
+        private int _session;
+
+        /// <summary>Stops PC VR and the film before the big screen takes over. Replaced by tests.</summary>
+        public System.Action StopPcVr = () =>
+        {
+            var pcvr = PcVrHost.Instance;
+            if (pcvr != null && pcvr.IsRunning) pcvr.StopMode();
+        };
+        public System.Action StopFilm = () =>
+        {
+            if (Cinema.State != CinemaState.Idle || Cinema.SessionActive) Cinema.Stop();
+        };
+
+        /// <summary>Test hook: the camera view, hand tracking and plane detection switches.</summary>
+        public void UseSwitches(IEnumerable<IGameModeSwitch> switches) { _quiet = new PcVrGameMode(switches); }
+
         public bool IsOn { get { return _root != null; } }
         public BigScreenMachine Machine { get { return _machine; } }
         public UiPanel Picker { get { return _picker; } }
@@ -73,14 +89,22 @@ namespace DiyVr.BigScreen
             var c = go.AddComponent<BigScreenController>();
             c._backend = backend;
             UiInput.EnsureExists();
+            // Both take their own snapshot of the camera view and friends, so the big screen must be gone before they do.
+            PcVrHost.EnteringGameMode += c.MakeWay;
+            Cinema.Starting += c.MakeWay;
             return c;
+        }
+
+        private void MakeWay()
+        {
+            if (this == null) return; // destroyed
+            CloseAll();
         }
 
         // ---- opening and closing ----------------------------------------------------------------------------------
         public void Open()
         {
-            var pcvr = PcVrHost.Instance;
-            if (pcvr != null) pcvr.StopMode();
+            StopPcVr();
             _apps = StreamApps.Order(AppList.Parse(_backend.ListApps()));
             string saved = PlayerPrefs.GetString(BigScreen.AppKey, string.Empty);
             if (InputRules.IsPackageName(saved) && (_apps.Count == 0 || _apps.Exists(a => a.Package == saved))) Begin(saved);
@@ -125,10 +149,12 @@ namespace DiyVr.BigScreen
             BuildScene();
             Recentre();
 
+            _backend.SetSession(++_session);
             _machine.Open();
             _asked = false;
             _nextGate = 0f;
             _shownMessage = null;
+            StopFilm(); // before the room is darkened, or two snapshots undo each other
             _dark.Enter();
             Quiet().Enter();
             PcPicture.Shown = true; // app windows, keyboard and film panels pause, as during a PC game
@@ -347,11 +373,10 @@ namespace DiyVr.BigScreen
         public void RunUpdate(float now, float dt)
         {
             if (_root == null) return;
-            var pcvr = PcVrHost.Instance;
-            if (pcvr != null && pcvr.IsRunning) { CloseAll(); return; } // PC VR was started from the menu
             _dark.Refresh();
             if (now >= _nextGate) { _nextGate = now + GateSeconds; CheckGate(); }
             if (now >= _nextPoll) { _nextPoll = now + PollSeconds; Poll(now); }
+            _machine.Tick(now);
             if (_picture != null)
             {
                 _picture.Update();
@@ -401,9 +426,10 @@ namespace DiyVr.BigScreen
             {
                 string result = _backend.PollResult();
                 if (string.IsNullOrEmpty(result)) break;
-                int bar = result.IndexOf('|');
-                if (bar < 0) continue;
-                string op = result.Substring(0, bar), wire = result.Substring(bar + 1);
+                string[] parts = result.Split(new[] { '|' }, 3);
+                int session;
+                if (parts.Length != 3 || !int.TryParse(parts[0], out session) || session != _session) continue; // an older one
+                string op = parts[1], wire = parts[2];
                 if (op == "open") { if (_machine.Opened(wire)) _backend.StartApp(_package); }
                 else if (op == "start") _machine.Started(wire, now);
                 else if (op == "probe") _machine.Probed(wire, now);
@@ -516,7 +542,12 @@ namespace DiyVr.BigScreen
             LeaveGame(string.Empty);
         }
 
-        private void OnDestroy() { CloseAll(); }
+        private void OnDestroy()
+        {
+            PcVrHost.EnteringGameMode -= MakeWay;
+            Cinema.Starting -= MakeWay;
+            CloseAll();
+        }
 
         // ---- helpers -----------------------------------------------------------------------------------------------
         private void FindHead()

@@ -8,6 +8,8 @@ namespace DiyVr.BigScreen
     {
         void RequestPermission();
         void BindService();
+        /// <summary>Answers to calls made from now on start with this number: "session|op|wire".</summary>
+        void SetSession(int session);
         string ServiceState();
         string PollResult();
         IWindowPicture CreatePicture();
@@ -61,6 +63,7 @@ namespace DiyVr.BigScreen
         }
 
         public void BindService() { Call("bindService"); }
+        public void SetSession(int session) { Call("setSession", session); }
         public string ServiceState() { return Text("serviceState", "lost"); }
         public string PollResult() { return Text("pollResult", string.Empty); }
         public IWindowPicture CreatePicture() { return AndroidWindowBackend.CreatePicture(BigScreenGeometry.PixelWidth, BigScreenGeometry.PixelHeight); }
@@ -82,6 +85,7 @@ namespace DiyVr.BigScreen
         }
 #else
         public void BindService() { }
+        public void SetSession(int session) { }
         public string ServiceState() { return "none"; }
         public string PollResult() { return string.Empty; }
         public IWindowPicture CreatePicture() { return null; }

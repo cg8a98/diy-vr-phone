@@ -5,6 +5,7 @@
         "DiyVr.Runtime",
         "DiyVr.AppWindows",
         "DiyVr.BigScreen",
+        "DiyVr.PcVr",
         "DiyVr.Home.Registry",
         "DiyVr.Ui",
         "UnityEngine.TestRunner",
