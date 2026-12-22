@@ -45,6 +45,11 @@ namespace DiyVr.Tests.PcVr
         [Test]
         public void EventUnion()
         {
+            Assert.AreEqual(1, Off<AlvrEvent>("codec"));
+            Assert.AreEqual(20, Off<AlvrEvent>("foveated"));
+            Assert.AreEqual(32, Marshal.SizeOf(typeof(AlvrVideoFrameData)));
+            Assert.AreEqual(8, Off<AlvrVideoFrameData>("timestampNs"));
+            Assert.AreEqual(24, Off<AlvrVideoFrameData>("size"));
             Assert.AreEqual(64, Marshal.SizeOf(typeof(AlvrEvent)));
             Assert.AreEqual(0, Off<AlvrEvent>("tag"));
             Assert.AreEqual(4, Off<AlvrEvent>("viewWidth"));
