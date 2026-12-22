@@ -14,6 +14,23 @@ namespace DiyVr.PcVr
             get { return PcVrHost.Instance != null ? PcVrHost.Instance.Status : PcVrStateMachine.StatusFor(PcVrState.Off); }
         }
 
+        /// <summary>Short text for the Home menu. Honest about the trial: head tracking goes to the PC, no picture comes back yet.</summary>
+        public static string ShortStatus { get { return ShortFor(State); } }
+
+        public static string ShortFor(PcVrState s)
+        {
+            switch (s)
+            {
+                case PcVrState.Off: return "Off (trial: no picture yet)";
+                case PcVrState.Searching: return "Looking for your PC";
+                case PcVrState.WaitingForApproval: return "Press Trust in ALVR on the PC";
+                case PcVrState.Connecting: return "Connecting";
+                case PcVrState.Streaming: return "Connected (no picture yet)";
+                case PcVrState.Lost: return "Connection lost, retrying";
+                default: return "Not available in this build";
+            }
+        }
+
         /// <summary>True while the mode is switched on (searching, connecting, streaming or lost).</summary>
         public static bool IsOn { get { return State != PcVrState.Off && State != PcVrState.Unavailable; } }
 

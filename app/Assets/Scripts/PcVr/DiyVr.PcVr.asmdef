@@ -6,6 +6,7 @@
         "DiyVr.Tracking",
         "DiyVr.Hands",
         "DiyVr.Passthrough",
+        "DiyVr.Home.Registry",
         "Unity.XR.ARFoundation"
     ],
     "includePlatforms": [],

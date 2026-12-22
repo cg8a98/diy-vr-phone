@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using UnityEngine;
 
 namespace DiyVr.PcVr
@@ -8,19 +9,19 @@ namespace DiyVr.PcVr
     // Struct layouts follow alvr_client_core.h of ALVR v20.14.1 (commit a9f6542f). The build workflow keeps that header as an
     // artifact; compare it with these structs the first time the library is built.
     [StructLayout(LayoutKind.Sequential)]
-    internal struct AlvrQuat { public float x, y, z, w; }
+    public struct AlvrQuat { public float x, y, z, w; }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct AlvrPose { public AlvrQuat orientation; public float px, py, pz; }
+    public struct AlvrPose { public AlvrQuat orientation; public float px, py, pz; }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct AlvrFov { public float left, right, up, down; }
+    public struct AlvrFov { public float left, right, up, down; }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct AlvrViewParams { public AlvrPose pose; public AlvrFov fov; }
+    public struct AlvrViewParams { public AlvrPose pose; public AlvrFov fov; }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct AlvrDeviceMotion
+    public struct AlvrDeviceMotion
     {
         public ulong deviceId;
         public AlvrPose pose;
@@ -29,7 +30,7 @@ namespace DiyVr.PcVr
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    internal struct AlvrClientCapabilities
+    public struct AlvrClientCapabilities
     {
         public uint defaultViewWidth, defaultViewHeight;
         public IntPtr refreshRates;
@@ -41,7 +42,7 @@ namespace DiyVr.PcVr
 
     /// <summary>The C tagged union AlvrEvent (u8 tag, then the fields of that variant). Only the fields we use are mapped.</summary>
     [StructLayout(LayoutKind.Explicit, Size = 64)]
-    internal struct AlvrEvent
+    public struct AlvrEvent
     {
         public const byte HudMessageUpdated = 0, StreamingStarted = 1, StreamingStopped = 2, Haptics = 3, DecoderConfig = 4;
         [FieldOffset(0)] public byte tag;
@@ -51,15 +52,21 @@ namespace DiyVr.PcVr
     }
 
     /// <summary>
-    /// P/Invoke wrapper for libalvr_client_core.so (arm64, built by the "ALVR client core" workflow). Every call is safe when the
-    /// library is missing: <see cref="Probe"/> returns false and nothing else is called. Off Android (editor, tests) nothing is native.
+    /// P/Invoke wrapper for libalvr_client_core.so (arm64, built by the "ALVR client core" workflow). A Rust panic inside the library
+    /// aborts the whole app and cannot be caught, so the rules are strict:
+    /// <list type="bullet">
+    /// <item><see cref="Probe"/> only calls a pure function (a string hash). It needs no Android context.</item>
+    /// <item>Everything else is refused until <see cref="Start"/> has succeeded, and after <see cref="Stop"/> has been called.</item>
+    /// <item>Start order: Android context first, then initialize, then resume.</item>
+    /// <item>Stop (pause, then destroy) waits for the connection to end and can take seconds, so it runs on a worker thread.</item>
+    /// </list>
+    /// Off Android (editor, tests) nothing is native.
     /// </summary>
-    internal static class AlvrNative
+    public static class AlvrNative
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         private const string Lib = "alvr_client_core";
 
-        [DllImport(Lib)] private static extern ulong alvr_protocol_id(byte[] buffer);
         [DllImport(Lib)] private static extern ulong alvr_path_string_to_id(byte[] nullTerminatedPath);
         [DllImport(Lib)] private static extern void alvr_initialize_android_context(IntPtr javaVm, IntPtr context);
         [DllImport(Lib)] private static extern void alvr_initialize(AlvrClientCapabilities capabilities);
@@ -71,24 +78,32 @@ namespace DiyVr.PcVr
         [DllImport(Lib)] private static extern void alvr_send_view_params(AlvrViewParams[] viewParams);
         [DllImport(Lib)] private static extern void alvr_send_tracking(ulong pollTimestampNs, AlvrDeviceMotion[] motions,
             ulong motionCount, IntPtr handSkeletons, IntPtr eyeGazes);
+
+        // The library keeps the Android context for the life of the process (it cannot be released through the C API),
+        // so the global reference is made once and reused by every Start: no leak per Start.
+        private static bool _contextGiven;
 #endif
 
-        private static float[] _refreshRates = new float[1];
+        private static readonly float[] RefreshRates = new float[1];
+        private static volatile bool _started;
+        private static volatile bool _stopping;
 
         public static ulong HeadId { get; private set; }
 
-        /// <summary>True when the native library loads and has the functions we call.</summary>
+        /// <summary>True between a successful <see cref="Start"/> and the call to <see cref="Stop"/>.</summary>
+        public static bool IsStarted { get { return _started; } }
+
+        /// <summary>True while a stop is still finishing on its worker thread. A new Start must wait for it.</summary>
+        public static bool IsBusy { get { return _stopping; } }
+
+        /// <summary>True when the native library loads and has the functions we call. Calls only a pure hash function.</summary>
         public static bool Probe()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
-                alvr_protocol_id(null);
+                HeadId = alvr_path_string_to_id(Encoding.ASCII.GetBytes("/user/head\0"));
                 return true;
-            }
-            catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException)
-            {
-                return false;
             }
             catch (Exception)
             {
@@ -99,20 +114,25 @@ namespace DiyVr.PcVr
 #endif
         }
 
-        /// <summary>Starts the client core. The Android activity and VM are handed over so it can find the Wi-Fi.</summary>
+        /// <summary>Starts the client core: Android context, initialize, resume. Refused while a stop is still finishing.</summary>
         public static bool Start(uint viewWidth, uint viewHeight, float refreshRate)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (_started || _stopping) return false;
             try
             {
-                using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                if (!_contextGiven)
                 {
-                    IntPtr context = AndroidJNI.NewGlobalRef(activity.GetRawObject());
-                    alvr_initialize_android_context(AndroidJNI.GetJavaVM(), context);
+                    using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                    using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                    {
+                        IntPtr context = AndroidJNI.NewGlobalRef(activity.GetRawObject());
+                        alvr_initialize_android_context(AndroidJNI.GetJavaVM(), context);
+                    }
+                    _contextGiven = true;
                 }
-                _refreshRates[0] = refreshRate;
-                GCHandle pin = GCHandle.Alloc(_refreshRates, GCHandleType.Pinned);
+                RefreshRates[0] = refreshRate;
+                GCHandle pin = GCHandle.Alloc(RefreshRates, GCHandleType.Pinned);
                 try
                 {
                     alvr_initialize(new AlvrClientCapabilities
@@ -125,8 +145,8 @@ namespace DiyVr.PcVr
                     });
                 }
                 finally { pin.Free(); }
-                HeadId = alvr_path_string_to_id(Encoding.ASCII.GetBytes("/user/head\0"));
                 alvr_resume();
+                _started = true;
                 return true;
             }
             catch (Exception)
@@ -138,17 +158,31 @@ namespace DiyVr.PcVr
 #endif
         }
 
+        /// <summary>Stops at once from the caller's point of view; the blocking pause and destroy run on a worker thread.</summary>
         public static void Stop()
         {
+            if (!_started) return;
+            _started = false;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            try { alvr_pause(); alvr_destroy(); } catch (Exception) { }
+            _stopping = true;
+            var worker = new Thread(() =>
+            {
+                try { alvr_pause(); alvr_destroy(); }
+                catch (Exception) { }
+                finally { _stopping = false; }
+            });
+            worker.IsBackground = true;
+            worker.Start();
 #endif
         }
 
         public static bool PollEvent(out AlvrEvent evt)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
-            try { return alvr_poll_event(out evt); } catch (Exception) { }
+            if (_started)
+            {
+                try { return alvr_poll_event(out evt); } catch (Exception) { }
+            }
 #endif
             evt = default(AlvrEvent);
             return false;
@@ -158,6 +192,7 @@ namespace DiyVr.PcVr
         public static PcVrHud ReadHud()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started) return PcVrHud.Other;
             try
             {
                 ulong len = alvr_hud_message(null);
@@ -174,6 +209,7 @@ namespace DiyVr.PcVr
         public static void SendViewParams(AlvrViewParams[] two)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started) return;
             try { alvr_send_view_params(two); } catch (Exception) { }
 #endif
         }
@@ -181,6 +217,7 @@ namespace DiyVr.PcVr
         public static void SendTracking(ulong timestampNs, AlvrDeviceMotion[] motions, int count)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            if (!_started) return;
             try { alvr_send_tracking(timestampNs, motions, (ulong)count, IntPtr.Zero, IntPtr.Zero); } catch (Exception) { }
 #endif
         }

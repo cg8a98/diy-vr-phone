@@ -31,6 +31,19 @@ fi
 # alvr_session reads the OpenVR headers from a git submodule (pinned by the ALVR commit).
 git -C "$WORK/alvr" submodule update --init --depth 1 openvr
 
+# Patch 1: ClientCoreContext::new() asks Android for the microphone permission. We never want the microphone, and the permission
+# dialog pauses the app. Remove that one call; stop loudly if the line is not there exactly once.
+LIB_RS="$WORK/alvr/alvr/client_core/src/lib.rs"
+MIC_LINE='alvr_system_info::try_get_permission(alvr_system_info::MICROPHONE_PERMISSION);'
+count="$(grep -cF "$MIC_LINE" "$LIB_RS" || true)"
+if [ "$count" != "1" ]; then
+  echo "ERROR: expected the microphone permission call exactly once in client_core/src/lib.rs, found $count" >&2
+  exit 1
+fi
+grep -vF "$MIC_LINE" "$LIB_RS" > "$LIB_RS.patched"
+mv "$LIB_RS.patched" "$LIB_RS"
+if grep -qF "MICROPHONE_PERMISSION);" "$LIB_RS"; then echo "ERROR: patch did not apply" >&2; exit 1; fi
+
 rustup target add aarch64-linux-android
 # cargo-ndk 4.x panics on the flags ALVR v20.14.1 passes (seen in CI), so use the 3.5 line from the same time as ALVR 20.14.
 if ! command -v cargo-ndk >/dev/null; then cargo install --locked cargo-ndk --version 3.5.4; fi

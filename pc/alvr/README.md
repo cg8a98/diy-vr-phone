@@ -25,16 +25,19 @@ For Carlos. No programming needed. Three parts: **A** you can do today, **B** an
 
 **How you know it worked:** the PC is plugged by cable, the phone's Wi-Fi screen shows a 5 GHz or 6 GHz connection (Wi-Fi details, "frequency" 5xxx or 6xxx MHz).
 
+### Leave the microphone off
+In the ALVR Dashboard, under **Settings > Audio**, keep **Microphone** switched **off** (it is off by default). Our app has no microphone permission, on purpose. With it switched on, the phone would keep retrying a microphone it may not open.
+
 ## B. Optional baseline test today (separate app, not ours)
 
 The open-source PhoneVR app can already stream to ALVR. It only follows head **rotation** (no walking) and works with an older ALVR (v20.8.0 at the time of writing, see its README). If you want to feel the baseline, install the ALVR version its README names on the PC **instead of** v20.14.1, then undo that before part C. If you do not need the baseline, skip this part.
 
 ## C. Waits for a later app version: our own PC mode
 
-This part does not work yet. The app code and the connection layer are in, but the streaming library has to be built once on GitHub (Actions, "ALVR client core") and the Home menu button that switches PC mode on is added by a later ticket. Video in the headset comes in a following ticket.
+This part does not work yet. The app code and the connection layer are in, but the streaming library has to be built once on GitHub (Actions, "ALVR client core") and the picture from the PC comes in a following ticket. The Home menu tile "PC games (trial)" exists and switches the connection on.
 
 When it is ready, the steps will be:
-1. Install our newest app build on the phone. Open it. Choose **PC games** in the Home menu.
+1. Install our newest app build on the phone. Open it. In the Home menu, Apps group, choose **PC games (trial)**. In this trial the PC receives your head movement, but **no picture comes back to the headset yet**.
 2. The status line says "looking for your PC on the Wi-Fi". On the PC, open the ALVR Dashboard. After a few seconds the phone appears in the **Connections** list as a new device.
 3. The status line says "waiting for approval on the PC". On the PC press **Trust** next to the phone's entry. Only a phone you press Trust for can connect.
 4. Status changes to "connected". Start a SteamVR game from the Dashboard or from Steam.

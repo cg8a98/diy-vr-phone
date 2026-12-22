@@ -1,4 +1,5 @@
 using DiyVr.Hands;
+using DiyVr.Home;
 using DiyVr.Passthrough;
 using DiyVr.Stereo;
 using DiyVr.Tracking;
@@ -24,7 +25,7 @@ namespace DiyVr.PcVr
         private HeadPoseDriver _head;
         private PcVrPoseMath.Origin _origin;
         private bool _haveOrigin;
-        private bool _nativeRunning;
+        private bool _pendingStart;
         private float _nextViewParams;
 
         public static PcVrHost Instance { get; private set; }
@@ -38,6 +39,14 @@ namespace DiyVr.PcVr
         {
             if (!Application.isPlaying) return;
             Ensure();
+            RegisterTile();
+        }
+
+        /// <summary>Home menu tile (Apps group). Safe to call twice.</summary>
+        public static void RegisterTile()
+        {
+            HomeMenu.Register("apps.pcvr", "PC games (trial)", HomeMenu.GroupApps, 80,
+                () => PcVrMode.ShortStatus, () => PcVrMode.Toggle());
         }
 
         /// <summary>The host exists from app start but does nothing until <see cref="StartMode"/>: the mode is off by default.</summary>
@@ -72,32 +81,41 @@ namespace DiyVr.PcVr
             _rig = FindFirstObjectByType<StereoRig>();
             _head = FindFirstObjectByType<HeadPoseDriver>();
             _gameMode.Enter();
+            _pendingStart = true;
+            TryNativeStart();
+        }
+
+        // A stop that is still finishing on its worker thread must end before the next start (no double initialise).
+        private void TryNativeStart()
+        {
+            if (AlvrNative.IsBusy) return;
+            _pendingStart = false;
             uint w = 1280, h = 1440;
             if (_rig != null) { Vector2Int s = _rig.EyeTextureSize; w = (uint)Mathf.Max(64, s.x); h = (uint)Mathf.Max(64, s.y); }
             float hz = (float)Screen.currentResolution.refreshRateRatio.value;
-            _nativeRunning = AlvrNative.Start(w, h, hz > 1f ? hz : 60f);
-            if (!_nativeRunning)
+            if (AlvrNative.Start(w, h, hz > 1f ? hz : 60f))
             {
-                _gameMode.Exit();
-                _machine.Stop();
-                _machine.Start(false, Time.realtimeSinceStartup);
+                _haveOrigin = false;
+                _nextViewParams = 0f;
                 return;
             }
-            _haveOrigin = false;
-            _nextViewParams = 0f;
+            _gameMode.Exit();
+            _machine.Stop();
+            _machine.Start(false, Time.realtimeSinceStartup);
         }
 
         public void StopMode()
         {
-            if (_nativeRunning) AlvrNative.Stop();
-            _nativeRunning = false;
+            _pendingStart = false;
+            AlvrNative.Stop();
             _gameMode.Exit();
             _machine.Stop();
         }
 
         private void Update()
         {
-            if (!_nativeRunning) return;
+            if (_pendingStart && _machine.IsActive) { TryNativeStart(); return; }
+            if (!AlvrNative.IsStarted) return;
             _machine.Tick(Time.realtimeSinceStartup);
             int guard = 32;
             AlvrEvent evt;
@@ -114,7 +132,7 @@ namespace DiyVr.PcVr
 
         private void LateUpdate()
         {
-            if (!_nativeRunning || _machine.State != PcVrState.Streaming || _head == null || !_head.IsTracking) return;
+            if (!AlvrNative.IsStarted || _machine.State != PcVrState.Streaming || _head == null || !_head.IsTracking) return;
             Transform t = _head.ArCamera.transform;
             if (!_haveOrigin)
             {
