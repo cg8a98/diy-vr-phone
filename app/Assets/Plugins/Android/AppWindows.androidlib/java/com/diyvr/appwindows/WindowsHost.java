@@ -6,6 +6,7 @@ import android.content.ServiceConnection;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
+import android.view.Surface;
 
 import com.diyvr.appwindows.shell.WindowsService;
 
@@ -80,11 +81,13 @@ public final class WindowsHost {
     }
 
     public void open(final int id, final WindowSurface target, final int w, final int h, final int dpi) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
-                if (target.surface() == null) { results.add(id + "|open|" + Wire.fail(4, "the picture surface is not ready")); return; }
+        worker.execute(new Task(id, "open", 4) {
+            @Override void work() {
+                // Read once: the render thread may release the surface at any moment.
+                Surface surface = target.surface();
+                if (surface == null) { results.add(id + "|open|" + Wire.fail(4, "the picture surface is not ready")); return; }
                 Parcel d = start(id);
-                target.surface().writeToParcel(d, 0);
+                surface.writeToParcel(d, 0);
                 d.writeInt(w); d.writeInt(h); d.writeInt(dpi);
                 d.writeStrongBinder(ownerToken);
                 results.add(id + "|open|" + call(Proto.W_OPEN, d));
@@ -93,8 +96,8 @@ public final class WindowsHost {
     }
 
     public void startApp(final int id, final String pkg) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(id, "start", 5) {
+            @Override void work() {
                 Parcel d = start(id);
                 d.writeString(pkg);
                 results.add(id + "|start|" + call(Proto.W_START, d));
@@ -103,8 +106,8 @@ public final class WindowsHost {
     }
 
     public void touch(final int id, final int action, final float x, final float y) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(id, "input", 7) {
+            @Override void work() {
                 Parcel d = start(id);
                 d.writeInt(action); d.writeFloat(x); d.writeFloat(y);
                 report(id, call(Proto.W_TOUCH, d));
@@ -113,8 +116,8 @@ public final class WindowsHost {
     }
 
     public void key(final int id, final int keyCode) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(id, "input", 7) {
+            @Override void work() {
                 Parcel d = start(id);
                 d.writeInt(keyCode);
                 report(id, call(Proto.W_KEY, d));
@@ -123,8 +126,8 @@ public final class WindowsHost {
     }
 
     public void text(final int id, final String text) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(id, "input", 7) {
+            @Override void work() {
                 Parcel d = start(id);
                 d.writeString(text);
                 report(id, call(Proto.W_TEXT, d));
@@ -133,15 +136,29 @@ public final class WindowsHost {
     }
 
     public void close(final int id) {
-        worker.execute(new Runnable() {
-            @Override public void run() { call(Proto.W_CLOSE, start(id)); }
+        worker.execute(new Task(id, "close", 4) {
+            @Override void work() {
+                call(Proto.W_CLOSE, start(id));
+            }
         });
     }
 
     public void probe(final int id) {
-        prober.execute(new Runnable() {
-            @Override public void run() { results.add(id + "|probe|" + call(Proto.W_PROBE, start(id))); }
+        prober.execute(new Task(id, "probe", 4) {
+            @Override void work() {
+                results.add(id + "|probe|" + call(Proto.W_PROBE, start(id)));
+            }
         });
+    }
+
+    /** A task whose failure comes back as an ordinary answer, "window|op|step:fail:why". */
+    private abstract class Task extends SafeTask {
+        private final int id, step;
+        private final String op;
+
+        Task(int id, String op, int step) { this.id = id; this.op = op; this.step = step; }
+
+        @Override void failed(Throwable t) { results.add(id + "|" + op + "|" + Wire.fail(step, Wire.describe(t))); }
     }
 
     private void report(int id, String r) {

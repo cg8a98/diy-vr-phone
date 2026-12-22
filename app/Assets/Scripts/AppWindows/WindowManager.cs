@@ -3,6 +3,7 @@ using DiyVr.Core;
 using DiyVr.Hands;
 using DiyVr.Home;
 using DiyVr.Interaction;
+using DiyVr.Keyboard;
 using DiyVr.Stereo;
 using DiyVr.Thermal;
 using DiyVr.Ui;
@@ -16,7 +17,7 @@ namespace DiyVr.AppWindows
     /// pinch-drag = scroll, B = Back. Holding A or a pinch on a window's Move button drags the window with the head
     /// (stick = nearer / farther). No controller button is claimed.
     /// </summary>
-    public sealed class WindowManager : MonoBehaviour
+    public sealed class WindowManager : MonoBehaviour, IKeepsHomeMenuReachable
     {
         private const string RecentKey = "appwindows.recent";
         private const float PollSeconds = 0.1f, ProbeSeconds = 2.5f, MoveSpeed = 1.2f;
@@ -33,7 +34,8 @@ namespace DiyVr.AppWindows
         private AppWindowView _focused, _touching, _moving;
         private Vector2 _pinchStart;
         private float _moveDistance, _nextPoll, _nextProbe, _nextLookup;
-        private bool _owning, _wasMoveHeld;
+        private bool _wasMoveHeld;
+        private AppWindowView _typingInto; // the window whose Keyboard button opened the keyboard
         private List<AppEntry> _apps;
         private string _notice = string.Empty;
 
@@ -56,7 +58,7 @@ namespace DiyVr.AppWindows
         {
             if (Launcher == null)
             {
-                Launcher = LauncherPanel.Create(_backend, p => Open(p), CloseAll);
+                Launcher = LauncherPanel.Create(_backend, p => { if (!VrKeyboard.IsOpen) Open(p); }, () => { if (!VrKeyboard.IsOpen) CloseAll(); });
                 Launcher.transform.SetParent(transform, false);
             }
             Launcher.Panel.Show();
@@ -143,6 +145,7 @@ namespace DiyVr.AppWindows
         public void Close(AppWindowView view)
         {
             if (view == null || !_windows.Remove(view)) return;
+            if (_typingInto == view) CloseKeyboard();
             if (_touching == view) EndTouch();
             if (_moving == view) _moving = null;
             if (_focused == view) _focused = null;
@@ -182,21 +185,73 @@ namespace DiyVr.AppWindows
             return true;
         }
 
-        public bool SendText(string text)
+        public bool SendText(string text) { return SendText(_focused, text); }
+
+        public bool SendText(int id, string text) { return SendText(Find(id), text); }
+
+        public bool SendKey(int keyCode) { return SendKey(_focused, keyCode); }
+
+        public bool SendKey(int id, int keyCode) { return SendKey(Find(id), keyCode); }
+
+        private AppWindowView Find(int id) { return _windows.Find(v => v.Id == id); }
+
+        private bool SendText(AppWindowView view, string text)
         {
-            if (!InputRules.IsTypeable(text) || !CanInput(_focused)) return false;
-            _backend.Text(_focused.Id, text);
+            if (!InputRules.IsTypeable(text) || !CanInput(view)) return false;
+            _backend.Text(view.Id, text);
             return true;
         }
 
-        public bool SendKey(int keyCode)
+        private bool SendKey(AppWindowView view, int keyCode)
         {
-            if (!InputRules.IsAllowedKey(keyCode) || !CanInput(_focused)) return false;
-            _backend.Key(_focused.Id, keyCode);
+            if (!InputRules.IsAllowedKey(keyCode) || !CanInput(view)) return false;
+            _backend.Key(view.Id, keyCode);
             return true;
         }
 
         private static bool CanInput(AppWindowView w) { return w != null && w.Session.State == WindowState.Live; }
+
+        // ---- typing with the VR keyboard --------------------------------------------------------------------------
+        /// <summary>
+        /// Opens the VR keyboard and types live into this window (not whichever is looked at later). Done sends Enter and
+        /// closes; Cancel just closes. Nothing typed is logged or kept.
+        /// </summary>
+        public bool OpenKeyboard(int id)
+        {
+            var view = Find(id);
+            if (!CanInput(view)) return false;
+            EndTouch();
+            _moving = null;
+            Own(false);
+            // By view, not by number: a number is reused once its window is closed.
+            VrKeyboard.Open("Type into the app", string.Empty, new VrKeyboardOptions { RemoteTarget = true },
+                done => { SendKey(view, InputRules.KeyEnter); if (_typingInto == view) _typingInto = null; },
+                () => { if (_typingInto == view) _typingInto = null; },
+                press => TypeInto(view, press));
+            _typingInto = view;
+            return true;
+        }
+
+        private void TypeInto(AppWindowView view, VrKeyPress press)
+        {
+            if (!_windows.Contains(view)) return;
+            switch (press.Kind)
+            {
+                case VrKeyKind.Text:
+                    if (!SendText(view, press.Text)) view.ShowNotice("That could not be typed", Time.unscaledTime);
+                    break;
+                case VrKeyKind.Backspace: SendKey(view, InputRules.KeyBackspace); break;
+                case VrKeyKind.Left: SendKey(view, InputRules.KeyLeft); break;
+                case VrKeyKind.Right: SendKey(view, InputRules.KeyRight); break;
+            }
+        }
+
+        private void CloseKeyboard()
+        {
+            if (_typingInto == null) return;
+            _typingInto = null;
+            VrKeyboard.Close();
+        }
 
         // ---- every frame ----------------------------------------------------------------------------------------
         private void Update() { RunUpdate(Time.unscaledTime); }
@@ -223,7 +278,8 @@ namespace DiyVr.AppWindows
                 if (parts.Length != 3 || !int.TryParse(parts[0], out id)) continue;
                 var w = _windows.Find(v => v.Id == id);
                 if (w == null) continue;
-                if (parts[1] == "open") { if (w.Session.Opened(parts[2])) _backend.StartApp(id, w.Package); }
+                if (parts[1] == "input") w.ShowNotice(WindowSession.Text(parts[2]), now);
+                else if (parts[1] == "open") { if (w.Session.Opened(parts[2])) _backend.StartApp(id, w.Package); }
                 else if (parts[1] == "start") w.Session.Started(parts[2], now);
                 else if (parts[1] == "probe") w.Session.Probed(parts[2], now);
             }
@@ -253,9 +309,10 @@ namespace DiyVr.AppWindows
             {
                 var w = _windows[i];
                 if (w.CloseRequested) { Close(w); continue; }
+                if (w.KeyboardRequested) { w.KeyboardRequested = false; OpenKeyboard(w.Id); }
                 int interval = WindowMath.UpdateInterval(w == _focused, Vector3.Angle(forward, w.transform.position - head), heat);
                 if (w.Source != null && (Time.frameCount + w.Id) % interval == 0) w.Source.Update();
-                w.Refresh();
+                w.Refresh(now);
             }
         }
 
@@ -278,8 +335,18 @@ namespace DiyVr.AppWindows
             var looked = onPicture != null ? onPicture : onBar;
             if (looked != null) { _focused = looked; looked.LastUsed = now; }
 
-            // Another feature owns the controller (scan align, cinema): leave everything to it.
-            var pad = ControllerModal.IsOpen && !_owning ? null : Gamepad.current;
+            // The VR keyboard takes the controller and pinches: nothing acts on a window behind it.
+            if (VrKeyboard.IsOpen)
+            {
+                EndTouch();
+                _moving = null;
+                _wasMoveHeld = true;
+                Own(false);
+                return;
+            }
+
+            // Another feature owns the controller (scan align, cinema, a closing keyboard): leave everything to it.
+            var pad = ControllerModal.IsOwnedByOther(this) ? null : Gamepad.current;
             bool a = pad != null && pad.buttonSouth.isPressed;
             bool aDown = pad != null && pad.buttonSouth.wasPressedThisFrame;
 
@@ -385,8 +452,8 @@ namespace DiyVr.AppWindows
 
         private void Own(bool want)
         {
-            if (want && !_owning && !ControllerModal.IsOpen) { ControllerModal.IsOpen = true; _owning = true; }
-            else if (!want && _owning) { ControllerModal.IsOpen = false; _owning = false; }
+            if (!want) ControllerModal.Release(this);
+            else if (!ControllerModal.IsOpen) ControllerModal.Take(this);
         }
 
         private void HeadPose(out Vector3 position, out Vector3 forward)
@@ -423,10 +490,12 @@ namespace DiyVr.AppWindows
             _pinch.Reset();
         }
 
-        private void OnDisable() { Own(false); }
+        private void OnDisable() { Own(false); CloseKeyboard(); }
 
         private void OnDestroy()
         {
+            Own(false);
+            CloseKeyboard();
             if (_backend == null) return;
             foreach (var w in _windows) { _backend.Close(w.Id); w.ReleasePicture(); }
             _windows.Clear();

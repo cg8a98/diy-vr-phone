@@ -59,7 +59,6 @@ namespace DiyVr.Tests
         [SetUp]
         public void SetUp()
         {
-            ControllerModal.IsOpen = false;
             _go = new GameObject("CinemaTest");
             _c = _go.AddComponent<CinemaController>();
             _c.Initialize();
@@ -75,10 +74,26 @@ namespace DiyVr.Tests
             _c.Teardown();
             UnityEngine.Object.DestroyImmediate(_go);
             UnityEngine.Object.DestroyImmediate(_tex);
-            ControllerModal.IsOpen = false;
         }
 
         private void Frame() { _c.Tick(ChordCommand.None, false); }
+
+        [Test]
+        public void Chord_is_ignored_while_the_keyboard_or_another_feature_has_the_controller()
+        {
+            var other = new object();
+            _c.UpdateModal(true);
+            Assert.IsTrue(_c.AcceptsChord);
+            ControllerModal.Take(other); // opened while the shoulders were already held
+            Assert.IsFalse(_c.AcceptsChord);
+            _c.UpdateModal(false);
+            Assert.IsTrue(ControllerModal.IsOwnedBy(other), "letting go of the chord takes nothing from others");
+            _c.UpdateModal(true);
+            Assert.IsFalse(_c.AcceptsChord);
+            ControllerModal.Release(other);
+            _c.UpdateModal(false);
+            Assert.IsFalse(ControllerModal.IsOpen);
+        }
 
         [Test]
         public void Play_builds_the_screen_and_opens_the_player()

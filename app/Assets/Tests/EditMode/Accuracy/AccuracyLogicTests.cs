@@ -22,7 +22,6 @@ namespace DiyVr.Tests
         public void TearDown()
         {
             if (File.Exists(_path)) File.Delete(_path);
-            ControllerModal.IsOpen = false;
         }
 
         // ---- check A ----
@@ -176,7 +175,6 @@ namespace DiyVr.Tests
         [Test]
         public void Controller_BuildsItsThreePanels_ClosedByDefault_AndTakesNoButtonsWhileClosed()
         {
-            ControllerModal.IsOpen = false;
             var go = new GameObject("Accuracy (test)");
             try
             {

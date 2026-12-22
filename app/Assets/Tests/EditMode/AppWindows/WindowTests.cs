@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using DiyVr.AppWindows;
+using DiyVr.App;
+using DiyVr.Core;
 using DiyVr.Home;
+using DiyVr.Keyboard;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -28,6 +31,7 @@ namespace DiyVr.Tests.AppWindows
             public readonly Queue<string> Results = new Queue<string>();
             public readonly List<string> Calls = new List<string>();
             public readonly List<FakePicture> Pictures = new List<FakePicture>();
+            public readonly List<string> Typed = new List<string>();
             public string ShizukuState() { return State; }
             public void RequestPermission() { Calls.Add("permission"); }
             public void BindService() { Calls.Add("bind"); Service = "connected"; }
@@ -39,7 +43,7 @@ namespace DiyVr.Tests.AppWindows
             public void StartApp(int id, string package) { Calls.Add("start " + id); Results.Enqueue(id + "|start|5:ok:started"); }
             public void Touch(int id, int action, float x, float y) { Calls.Add("touch " + id); }
             public void Key(int id, int keyCode) { Calls.Add("key " + id + " " + keyCode); }
-            public void Text(int id, string text) { Calls.Add("text " + id); }
+            public void Text(int id, string text) { Calls.Add("text " + id); Typed.Add(text); }
             public void Close(int id) { Calls.Add("close " + id); }
             public void Probe(int id) { Calls.Add("probe " + id); }
             public string ListApps() { return "com.b.two\tBeta\ncom.a.one\talpha\nbad name\tx\n"; }
@@ -72,7 +76,8 @@ namespace DiyVr.Tests.AppWindows
             Assert.IsTrue(InputRules.IsAllowedKey(66));
             foreach (int bad in new[] { 3, 24, 25, 26, 187 }) Assert.IsFalse(InputRules.IsAllowedKey(bad), bad.ToString());
             Assert.IsTrue(InputRules.IsTypeable("Hello, world!\n"));
-            Assert.IsFalse(InputRules.IsTypeable("caf\u00e9"));
+            Assert.IsTrue(InputRules.IsTypeable("caf\u00e9 \u00df \u00f1"), "the phone decides which characters have a key");
+            Assert.IsFalse(InputRules.IsTypeable("a\u0000"));
             Assert.IsFalse(InputRules.IsTypeable(new string('a', InputRules.MaxText + 1)));
         }
 
@@ -174,6 +179,7 @@ namespace DiyVr.Tests.AppWindows
             var input = Object.FindFirstObjectByType<DiyVr.Ui.UiInput>();
             if (input != null) Object.DestroyImmediate(input.gameObject);
             Api.UseBackend(null);
+            if (VrKeyboard.Controller != null) Object.DestroyImmediate(VrKeyboard.Controller.gameObject);
         }
 
         private static void Run(float from, int frames)
@@ -231,6 +237,91 @@ namespace DiyVr.Tests.AppWindows
             Assert.AreEqual(WindowSession.LostText, Api.Manager.Views[0].Session.Message);
             Api.CloseAll();
             Assert.AreEqual(0, Api.Windows.Count);
+        }
+
+        private static void Press(KeyType type, string value = null)
+        {
+            var keys = VrKeyboard.Controller.View.Keys;
+            VrKeyboard.Controller.PressKey(keys.FindIndex(k => k.Def.Type == type && (value == null || k.Def.Value == value)));
+        }
+
+        [Test]
+        public void KeyboardTypesIntoItsOwnWindowAndGivesTheControllerBack()
+        {
+            Api.Open("com.a.one");
+            Api.Open("com.b.two");
+            Run(Time.unscaledTime, 6);
+            int first = Api.Manager.Views[0].Id;
+            ControllerModal.Take(Api.Manager); // opened while the window still has the controller
+            Assert.IsTrue(Api.OpenKeyboard(first));
+            Assert.IsFalse(ControllerModal.IsOwnedBy(Api.Manager));
+            Assert.IsTrue(ControllerModal.BlocksHomeMenu, "START means Done while typing");
+            _fake.Calls.Clear();
+
+            Press(KeyType.Backspace); // nothing typed yet: the app may already hold text
+            Press(KeyType.Left);
+            Press(KeyType.Right);
+            Press(KeyType.Char, "h");
+            Run(Time.unscaledTime + 1f, 2);
+            Assert.IsFalse(ControllerModal.IsOwnedBy(Api.Manager), "windows stay out while typing");
+            Press(KeyType.Done);
+
+            var sent = _fake.Calls.FindAll(c => c.StartsWith("key ") || c.StartsWith("text "));
+            CollectionAssert.AreEqual(new[] { "key " + first + " 67", "key " + first + " 21", "key " + first + " 22", "text " + first, "key " + first + " 66" }, sent);
+            CollectionAssert.AreEqual(new[] { "h" }, _fake.Typed);
+            VrKeyboard.Controller.RunUpdate(2f);
+            Assert.IsFalse(ControllerModal.IsOpen, "nobody is left holding the controller");
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void ClosingTheWindowClosesItsKeyboardOnly()
+        {
+            Api.Open("com.a.one");
+            Api.Open("com.b.two");
+            Run(Time.unscaledTime, 6);
+            var first = Api.Manager.Views[0];
+            Assert.IsTrue(Api.OpenKeyboard(first.Id));
+            Api.Manager.Close(Api.Manager.Views[1]);
+            Assert.IsTrue(VrKeyboard.IsOpen);
+            Api.Manager.Close(first);
+            Assert.IsFalse(VrKeyboard.IsOpen);
+
+            VrKeyboard.Open("other", "", null, t => { });
+            Api.Open("com.a.one");
+            Api.CloseAll();
+            Assert.IsTrue(VrKeyboard.IsOpen, "another feature's keyboard is left alone");
+        }
+
+        [Test]
+        public void StartStaysForTheHomeMenuWhileAWindowHasTheController()
+        {
+            var pressed = new GamepadButtons { Start = true, B = true, A = true };
+            Api.Open("com.a.one");
+            ControllerModal.Take(Api.Manager);
+            var masked = GamepadControls.MaskOwned(pressed);
+            Assert.IsTrue(masked.Start);
+            Assert.IsFalse(masked.A || masked.B);
+            var other = new object();
+            ControllerModal.Take(other);
+            Assert.IsFalse(GamepadControls.MaskOwned(pressed).Start);
+            ControllerModal.Release(other);
+            ControllerModal.Release(Api.Manager);
+        }
+
+        [Test]
+        public void TypingProblemsShowBrieflyInTheWindow()
+        {
+            Api.Open("com.a.one");
+            float now = Time.unscaledTime;
+            Run(now, 6);
+            var view = Api.Manager.Views[0];
+            _fake.Results.Enqueue(view.Id + "|input|7:fail:These characters have no key");
+            Api.Manager.RunUpdate(now + 2f);
+            var message = view.transform.Find("Message").GetComponent<TextMesh>();
+            Assert.AreEqual("These characters have no key", message.text);
+            Api.Manager.RunUpdate(now + 2f + AppWindowView.NoticeSeconds + 0.5f);
+            Assert.AreEqual(string.Empty, message.text);
         }
 
         [Test]

@@ -1,4 +1,5 @@
 using DiyVr.Interaction;
+using DiyVr.Keyboard;
 using DiyVr.Ui;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace DiyVr.AppWindows
 {
     /// <summary>
     /// One window in the room: the picture, a message over it, and the bar beneath (Move, Size, Close). The object's
-    /// origin is the middle of the picture, its +Z points away from the viewer.
+    /// origin is the middle of the picture, its +Z points away from the viewer. The bar also has a Keyboard button.
     /// </summary>
     public sealed class AppWindowView : MonoBehaviour
     {
@@ -26,6 +27,11 @@ namespace DiyVr.AppWindows
         public UiButton SizeButton { get; private set; }
         public UiButton CloseButton { get; private set; }
         public bool CloseRequested { get; private set; }
+        public UiButton KeyboardButton { get; private set; }
+        public bool KeyboardRequested { get; set; }
+        public const float NoticeSeconds = 4f;
+        private string _notice = string.Empty;
+        private float _noticeUntil;
         private Material _material;
         private TextMesh _message;
         private string _shown = string.Empty;
@@ -61,9 +67,11 @@ namespace DiyVr.AppWindows
             Bar = UiPanel.Create("WindowBar", 0.9f);
             Bar.transform.SetParent(transform, false);
             Bar.AddLabel(title, true);
-            MoveButton = Bar.AddButton("Move", null, 3, 0);
-            SizeButton = Bar.AddButton("Size", CycleSize, 3, 1);
-            CloseButton = Bar.AddButton("Close", () => CloseRequested = true, 3, 2);
+            // Bar buttons are pressed by pinch through UiInput too, so they check for the keyboard themselves.
+            MoveButton = Bar.AddButton("Move", null, 4, 0);
+            SizeButton = Bar.AddButton("Size", () => { if (!VrKeyboard.IsOpen) CycleSize(); }, 4, 1);
+            KeyboardButton = Bar.AddButton("Keyboard", () => { if (!VrKeyboard.IsOpen) KeyboardRequested = true; }, 4, 2);
+            CloseButton = Bar.AddButton("Close", () => { if (!VrKeyboard.IsOpen) CloseRequested = true; }, 4, 3);
             Bar.Finish();
             SizeStep = WindowMath.DefaultSize;
             SetWidth(WindowMath.Width(SizeStep));
@@ -91,7 +99,16 @@ namespace DiyVr.AppWindows
                 WindowMath.PixelWidth, WindowMath.PixelHeight, out px, out py);
         }
 
-        public void Refresh()
+        /// <summary>Shows a short message over the picture for a few seconds.</summary>
+        public void ShowNotice(string text, float now)
+        {
+            _notice = text ?? string.Empty;
+            _noticeUntil = now + NoticeSeconds;
+        }
+
+        public void Refresh() { Refresh(Time.unscaledTime); }
+
+        public void Refresh(float now)
         {
             Texture picture = Source != null && Session.State == WindowState.Live ? Source.Picture : null;
             if (_material.mainTexture != picture)
@@ -100,6 +117,7 @@ namespace DiyVr.AppWindows
                 _material.color = picture != null ? Color.white : Empty;
             }
             string message = Session.Message;
+            if (message.Length == 0 && now < _noticeUntil) message = _notice;
             if (message == _raw) return;
             _raw = message;
             UiVisuals.SetText(_message, ref _shown, Wrap(message, 44));
