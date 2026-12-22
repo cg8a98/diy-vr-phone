@@ -131,6 +131,13 @@ namespace DiyVr.Jellyfin
                        "&sortBy=" + Esc(sortBy) + "&sortOrder=Ascending&fields=" + ListFields);
         }
 
+        /// <summary>Films, series and episodes whose name matches, across every library, one page.</summary>
+        public HttpSpec Search(string term, int startIndex, int limit = DefaultPage)
+        {
+            return Get("/Items?userId=" + Esc(UserId) + "&recursive=true&searchTerm=" + Esc(term) +
+                       "&includeItemTypes=Movie,Series,Episode,Video" + PageQuery(startIndex, limit) + "&fields=" + ListFields);
+        }
+
         /// <summary>Films and episodes the user started but did not finish, most recent first.</summary>
         public HttpSpec ContinueWatching(int startIndex, int limit = DefaultPage)
         {
