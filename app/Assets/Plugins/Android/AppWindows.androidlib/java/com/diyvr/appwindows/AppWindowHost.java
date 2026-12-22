@@ -97,8 +97,8 @@ public final class AppWindowHost {
     public void beginCreateDisplay(final int w, final int h, final int dpi) {
         wantW = w;
         wantH = h;
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(4) {
+            @Override void work() {
                 Surface s = blitter.getSurface();
                 if (!glReady || s == null) { results.add(Wire.fail(4, "the picture surface is not ready: " + glError)); return; }
                 Parcel data = Parcel.obtain();
@@ -113,8 +113,8 @@ public final class AppWindowHost {
 
     /** Step 5. packages: comma separated, tried in order. */
     public void beginStartApp(final String packages) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(5) {
+            @Override void work() {
                 Parcel d = start();
                 d.writeString(packages);
                 results.add(call(Proto.START_APP, d, 5));
@@ -124,8 +124,8 @@ public final class AppWindowHost {
 
     /** Step 7. action 0 down, 1 up, 2 move; x and y in display pixels. Only failures and "up" are reported back. */
     public void beginTouch(final int action, final float x, final float y) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(7) {
+            @Override void work() {
                 Parcel d = start();
                 d.writeInt(action); d.writeFloat(x); d.writeFloat(y);
                 String r = call(Proto.TOUCH, d, 7);
@@ -135,8 +135,8 @@ public final class AppWindowHost {
     }
 
     public void beginKey(final int keyCode) {
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(7) {
+            @Override void work() {
                 Parcel d = start();
                 d.writeInt(keyCode);
                 results.add(call(Proto.KEY, d, 7));
@@ -147,8 +147,8 @@ public final class AppWindowHost {
     public void beginResize(final int w, final int h, final int dpi) {
         wantW = w;
         wantH = h;
-        worker.execute(new Runnable() {
-            @Override public void run() {
+        worker.execute(new Task(4) {
+            @Override void work() {
                 Parcel d = start();
                 d.writeInt(w); d.writeInt(h); d.writeInt(dpi);
                 String r = call(Proto.RESIZE, d, 4);
@@ -159,8 +159,8 @@ public final class AppWindowHost {
 
     /** Closes the virtual screen (and with it the app on it). */
     public void releaseDisplay() {
-        worker.execute(new Runnable() {
-            @Override public void run() { call(Proto.RELEASE, start(), 4); }
+        worker.execute(new Task(4) {
+            @Override void work() { call(Proto.RELEASE, start(), 4); }
         });
     }
 
@@ -178,6 +178,15 @@ public final class AppWindowHost {
         } finally {
             d.recycle(); r.recycle();
         }
+    }
+
+    /** A task whose failure comes back as an ordinary {@link Wire} result. */
+    private abstract class Task extends SafeTask {
+        private final int step;
+
+        Task(int step) { this.step = step; }
+
+        @Override void failed(Throwable t) { results.add(Wire.fail(step, Wire.describe(t))); }
     }
 
     private Parcel start() {

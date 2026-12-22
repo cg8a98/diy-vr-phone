@@ -286,7 +286,7 @@ namespace DiyVr.Tests
             Assert.IsNotNull(theme);
             Assert.AreEqual(HomeMenu.GroupRoom, tile.Group);
             Assert.AreEqual("Re-skin my room", tile.Title);
-            Assert.AreEqual("Load and align a scan first", tile.StatusText());
+            Assert.AreEqual("Needs a scan", tile.StatusText());
             Assert.AreEqual(ReskinTheme.Get(RoomReskin.ThemeIndex).Name, theme.StatusText());
             tile.Select(); // no controller: nothing happens, nothing throws
             Assert.IsFalse(RoomReskin.IsOn);

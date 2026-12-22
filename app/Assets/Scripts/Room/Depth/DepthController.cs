@@ -53,7 +53,7 @@ namespace DiyVr.Room
         private ARCameraManager _cameraManager;
         private AROcclusionManager _occlusion;
 
-        private float _nextLookup, _nextSample;
+        private float _nextLookup, _lastSampled = -100f;
         private float _trackingSince = -1f;
         private float _occlusionAddedAt = -1f;
         private float _lastImageAt = -1f;
@@ -62,6 +62,17 @@ namespace DiyVr.Room
         private float _handsSeenAt = -100f;
         private bool _autoLatched;
         private string _status = "";
+
+        /// <summary>Seconds between depth samples while standing still, or 0 = always the normal rate (ticket 7.2).</summary>
+        public float StillInterval { get; set; }
+        /// <summary>True = no depth samples (idle saving, only once depth has delivered images).</summary>
+        public bool Paused { get; set; }
+
+        /// <summary>The slow rate is used only when nothing at all is near: any candidate or warning restores the normal rate.</summary>
+        public static float Interval(float stillInterval, bool warning, int candidateCells)
+        {
+            return stillInterval > SampleInterval && !warning && candidateCells == 0 ? stillInterval : SampleInterval;
+        }
 
         public DepthHazardLogic Logic { get { return _logic; } }
         public PeekLogic Peek { get { return _peek; } }
@@ -121,9 +132,15 @@ namespace DiyVr.Room
             }
 
             EnsureOcclusion(now);
-            if (_occlusion != null && now >= _nextSample)
+            if (Paused && _lastImageAt >= 0f)
             {
-                _nextSample = now + SampleInterval;
+                _logic.Reset();
+                _lastSampled = -100f; // sample at once on waking
+            }
+            else if (_occlusion != null && now >= _lastSampled + Interval(StillInterval, _logic.Active, _logic.LastCandidateCells))
+            {
+                // Worked out from the last sample each time, so moving again takes effect at once.
+                _lastSampled = now;
                 SampleDepth(now);
             }
             Publish();
@@ -251,6 +268,7 @@ namespace DiyVr.Room
             _scan.Refresh();
             FillHands(now);
             _logic.Process(_depthGrid, useConf ? _confGrid : null, model, cam.position, cam.rotation, _scan, _handSet);
+            DepthTap.Publish(_depthGrid, useConf ? _confGrid : null, model, cam.position, cam.rotation);
             SetStatus(_scan.HasScan ? "Depth warnings: on" : "Depth warnings: on (no room scan, close range only)");
             AutoPeek();
         }

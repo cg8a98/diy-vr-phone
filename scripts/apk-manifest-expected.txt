@@ -1,0 +1,18 @@
+# What the built APK's merged manifest must (require) and must not (forbid) contain.
+# Checked by CI (scripts/check-apk-manifest.py). A new feature that needs a manifest entry adds one line here.
+#   require|forbid  permission|activity|service|provider|receiver  <full name>  [permission=<guard permission>]
+require permission android.permission.CAMERA
+require permission android.permission.INTERNET
+require permission android.permission.ACCESS_NOTIFICATION_POLICY
+require permission android.permission.REQUEST_INSTALL_PACKAGES
+require service    com.diyvr.notifications.VrNotificationListener permission=android.permission.BIND_NOTIFICATION_LISTENER_SERVICE
+require activity   com.diyvr.scanpicker.ScanPickerActivity
+require activity   com.diyvr.cinema.CinemaFilePickerActivity
+require provider   androidx.core.content.FileProvider
+require provider   rikka.shizuku.ShizukuProvider
+
+forbid  permission android.permission.QUERY_ALL_PACKAGES
+forbid  permission android.permission.RECORD_AUDIO
+forbid  permission android.permission.READ_EXTERNAL_STORAGE
+forbid  permission android.permission.MANAGE_EXTERNAL_STORAGE
+forbid  permission android.permission.ACCESS_FINE_LOCATION

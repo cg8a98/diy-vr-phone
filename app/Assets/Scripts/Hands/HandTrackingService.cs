@@ -95,6 +95,23 @@ namespace DiyVr.Hands
             set { _limiter.MaxRate = value < 0f ? 0f : value; }
         }
 
+        /// <summary>True = no new frames are started and no hands are reported (idle saving, ticket 7.2).</summary>
+        public bool Paused
+        {
+            get { return _paused; }
+            set
+            {
+                if (_paused == value) return;
+                _paused = value;
+                if (!value) return;
+                LatestHands = NoHands;
+                LatestSlots = NoSlots;
+                HandCount = 0;
+                ResultVersion++;
+            }
+        }
+        private bool _paused;
+
         /// <summary>"GPU" or "CPU": what the landmarker runs on.</summary>
         public string Delegate { get { return _delegate; } }
 
@@ -292,7 +309,7 @@ namespace DiyVr.Hands
 
         private void TryStartFrame()
         {
-            if (_camera == null || !_limiter.IsReady(Time.unscaledTimeAsDouble))
+            if (_paused || _camera == null || !_limiter.IsReady(Time.unscaledTimeAsDouble))
                 return;
             if (!_camera.TryAcquireLatestCpuImage(out XRCpuImage image))
                 return;

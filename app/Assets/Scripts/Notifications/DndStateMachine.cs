@@ -145,6 +145,8 @@ namespace DiyVr.Notifications
         /// <summary>Puts Do Not Disturb back (pause or quit). Safe to call any time, also twice.</summary>
         public void Restore()
         {
+            // Letting go also cancels a delayed re-check, otherwise it would switch Do Not Disturb on later.
+            _retryIn = 0f;
             DndRecord record = _store.Load();
             if (!record.Engaged)
             {

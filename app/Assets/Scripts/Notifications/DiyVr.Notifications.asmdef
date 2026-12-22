@@ -2,7 +2,8 @@
     "name": "DiyVr.Notifications",
     "rootNamespace": "DiyVr.Notifications",
     "references": [
-        "DiyVr.Runtime"
+        "DiyVr.Runtime",
+        "DiyVr.Home.Registry"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

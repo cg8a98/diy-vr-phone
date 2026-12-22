@@ -1,4 +1,5 @@
 using System;
+using DiyVr.Home;
 using UnityEngine;
 
 namespace DiyVr.Notifications
@@ -47,12 +48,12 @@ namespace DiyVr.Notifications
             if (!NotificationBridge.Supported) return;
             float dt = Time.unscaledDeltaTime;
             VrNotifications.Hub.Toasts.Tick(dt);
-            _dnd.Tick(dt);
             if (VrNotifications.Enabled != _lastEnabled)
             {
                 _lastEnabled = VrNotifications.Enabled;
                 ApplyDnd();
             }
+            _dnd.Tick(dt);
 
             _access += dt;
             if (_access >= AccessSeconds)
@@ -158,9 +159,21 @@ namespace DiyVr.Notifications
         private static void Init()
         {
             if (!Application.isPlaying) return;
+            RegisterTiles();
             if (UnityEngine.Object.FindFirstObjectByType<NotificationController>() != null) return;
             var go = new GameObject("Notifications");
             go.AddComponent<NotificationController>();
+        }
+
+        /// <summary>Home menu tiles (safe to call twice: tiles with the same id are replaced).</summary>
+        public static void RegisterTiles()
+        {
+            HomeMenu.Register("view.notifications", "Phone notifications", HomeMenu.GroupView, 16,
+                () => VrNotifications.ShortStatus,
+                () => VrNotifications.MenuSelect());
+            HomeMenu.Register("view.notifications.hidetext", "Hide message text", HomeMenu.GroupView, 17,
+                () => VrNotifications.HideText ? "On" : "Off",
+                () => VrNotifications.ToggleHideText());
         }
     }
 }

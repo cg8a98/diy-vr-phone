@@ -58,6 +58,53 @@ namespace DiyVr.Notifications
             get { return BuildStatus(NotificationBridge.Supported, Enabled, ListenerAccess, ListenerConnected, DndAccess, DndStateNow); }
         }
 
+        /// <summary>A few words for the home menu tile (<see cref="Status"/> is a whole sentence).</summary>
+        public static string ShortStatus
+        {
+            get { return BuildShortStatus(NotificationBridge.Supported, Enabled, ListenerAccess, ListenerConnected, DndAccess, DndStateNow); }
+        }
+
+        /// <summary>Pure so it can be tested.</summary>
+        public static string BuildShortStatus(bool supported, bool enabled, bool listenerAccess, bool listenerConnected, bool dndAccess, DndState dnd)
+        {
+            if (!supported) return "Phone only";
+            if (!enabled) return "Off";
+            if (!listenerAccess) return "Needs access";
+            if (!listenerConnected) return "On, connecting";
+            if (!dndAccess) return "On, banners show";
+            if (dnd == DndState.Failed) return "On, DND refused";
+            return "On";
+        }
+
+        public enum SelectAction { Toggle, RequestAccess }
+
+        /// <summary>
+        /// What picking the tile does. Missing notification access: ask for it. Only Do Not Disturb access missing: ask once
+        /// per run, after that the tile switches on and off (that permission is optional). Pure so it can be tested.
+        /// </summary>
+        public static SelectAction DecideSelect(bool enabled, bool listenerAccess, bool dndAccess, bool askedDnd)
+        {
+            if (!listenerAccess) return SelectAction.RequestAccess;
+            if (enabled && !dndAccess && !askedDnd) return SelectAction.RequestAccess;
+            return SelectAction.Toggle;
+        }
+
+        private static bool _askedDnd;
+
+        /// <summary>The home menu tile was picked. Does nothing off the phone.</summary>
+        public static void MenuSelect()
+        {
+            if (!NotificationBridge.Supported) return;
+            if (DecideSelect(Enabled, ListenerAccess, DndAccess, _askedDnd) == SelectAction.Toggle)
+            {
+                Toggle();
+                return;
+            }
+            if (ListenerAccess) _askedDnd = true;
+            else if (!Enabled) SetEnabled(true);
+            RequestAccess();
+        }
+
         /// <summary>Show only app names (no title or text), for screen sharing. Default off, saved.</summary>
         public static bool HideText
         {

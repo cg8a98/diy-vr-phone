@@ -6,6 +6,9 @@
         "DiyVr.AppWindows",
         "DiyVr.Interaction",
         "DiyVr.Home.Registry",
+        "DiyVr.Ui",
+        "DiyVr.Keyboard",
+        "DiyVr.App",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

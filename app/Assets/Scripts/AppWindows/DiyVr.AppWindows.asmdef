@@ -7,6 +7,8 @@
         "DiyVr.Movies.Player",
         "DiyVr.Home.Registry",
         "DiyVr.Ui",
+        "DiyVr.Keyboard",
+        "DiyVr.Thermal",
         "DiyVr.Hands",
         "DiyVr.Hands.Core",
         "Unity.InputSystem"

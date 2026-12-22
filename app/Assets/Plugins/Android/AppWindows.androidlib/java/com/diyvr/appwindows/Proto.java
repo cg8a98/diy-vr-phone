@@ -15,6 +15,16 @@ public final class Proto {
     /** Shizuku's reserved "destroy" transaction: the service process exits. */
     public static final int DESTROY = 16777115;
 
+    // Ticket VH.3, the several-windows service (every call starts with the window number 0..2).
+    public static final String WINDOWS_DESCRIPTOR = "com.diyvr.appwindows.IWindowsService";
+    public static final int W_OPEN = 1;  // Surface, int w, int h, int dpi, IBinder ownerToken
+    public static final int W_START = 2; // String one package name
+    public static final int W_TOUCH = 3; // int action, float x, float y
+    public static final int W_KEY = 4;   // int keyCode from the allowed list
+    public static final int W_TEXT = 5;  // String plain ASCII, at most 256
+    public static final int W_CLOSE = 6;
+    public static final int W_PROBE = 7; // -> "tasks=N;secure=N"
+
     public static final int ACTION_DOWN = 0;
     public static final int ACTION_UP = 1;
     public static final int ACTION_MOVE = 2;

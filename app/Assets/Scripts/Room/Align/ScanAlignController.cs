@@ -217,7 +217,7 @@ namespace DiyVr.Room
             _world = new ScanPose(_root.transform.position, _root.transform.eulerAngles.y);
             _before = _world;
             _aligning = true;
-            ControllerModal.IsOpen = true;
+            ControllerModal.Take(this);
             _buttons.Block();
             _ghost.Show(_root);
 
@@ -266,6 +266,27 @@ namespace DiyVr.Room
             return true;
         }
 
+        /// <summary>
+        /// Sets and saves the scan's pose in room coordinates and moves the scan there (used by the accuracy check's
+        /// "apply correction" and "undo"). False if no scan is loaded, align mode is open, or the file could not be written.
+        /// </summary>
+        public bool SetSavedPose(ScanPose inRoom)
+        {
+            EnsureInit();
+            if (_aligning || _root == null) return false;
+            string error;
+            if (!_store.Set(_key, inRoom, out error))
+            {
+                Say("Align: NOT saved, could not write the file", Time.unscaledTime);
+                return false;
+            }
+            _saved = inRoom;
+            _hasSaved = true;
+            RoomFrame frame = RoomFrame.Current;
+            if (frame != null && frame.IsLocked) Apply(ScanAlignMath.RoomToWorld(frame.Pose, inRoom));
+            return true;
+        }
+
         /// <summary>Closes align mode and puts the scan back where it was when align mode opened.</summary>
         public void CancelAlign()
         {
@@ -278,7 +299,7 @@ namespace DiyVr.Room
         private void EndAlign()
         {
             _aligning = false;
-            ControllerModal.IsOpen = false;
+            ControllerModal.Release(this);
             _ghost.Restore();
             _hold.Reset();
             if (_passthrough != null && !_passthroughWasOn) _passthrough.SetManual(false);

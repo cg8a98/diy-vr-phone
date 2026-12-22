@@ -1,0 +1,20 @@
+{
+    "name": "DiyVr.Keyboard",
+    "rootNamespace": "DiyVr.Keyboard",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Interaction",
+        "DiyVr.Home.Registry",
+        "DiyVr.Ui",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,31 @@
+{
+    "name": "DiyVr.Tests.EditMode.Jellyfin",
+    "rootNamespace": "DiyVr.Tests.Jellyfin",
+    "references": [
+        "DiyVr.Jellyfin",
+        "DiyVr.Jellyfin.Client",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Player",
+        "DiyVr.Ui",
+        "DiyVr.Interaction",
+        "DiyVr.Home.Registry",
+        "DiyVr.Runtime",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

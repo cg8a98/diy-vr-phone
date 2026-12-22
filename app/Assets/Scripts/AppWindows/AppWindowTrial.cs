@@ -1,3 +1,6 @@
+using DiyVr.Keyboard;
+using DiyVr.Home;
+using DiyVr.Core;
 using DiyVr.Hands;
 using DiyVr.Interaction;
 using DiyVr.Ui;
@@ -12,7 +15,7 @@ namespace DiyVr.AppWindows
     /// buttons (Back, Ask permission again, Close). Gaze point + controller A taps at that point; the stick scrolls;
     /// B is Back. Built when the owner selects the tile, destroyed on Close. Without Shizuku none of this exists.
     /// </summary>
-    public sealed class AppWindowTrial : MonoBehaviour
+    public sealed class AppWindowTrial : MonoBehaviour, DiyVr.Core.IKeepsHomeMenuReachable
     {
         private const float PanelGap = 0.1f;
         private const int Rows = StepMachine.StepCount + 2;
@@ -31,7 +34,6 @@ namespace DiyVr.AppWindows
         private Gazeable _windowGaze, _backGaze, _askGaze, _closeGaze;
         private string _shown = string.Empty;
         private float _nextLookup;
-        private bool _owning;
         private readonly PinchFeed _pinch = new PinchFeed();
         private HandTrackingService _hands;
 
@@ -129,9 +131,12 @@ namespace DiyVr.AppWindows
             Gazeable target = _gaze != null && _gaze.isActiveAndEnabled ? _gaze.CurrentTarget : null;
             bool onWindow = target != null && target == _windowGaze;
             bool onThis = onWindow || (target != null && (target == _backGaze || target == _askGaze || target == _closeGaze));
-            if (onThis != _owning) { _owning = onThis; DiyVr.Core.ControllerModal.IsOpen = onThis; }
+            // The VR keyboard takes all input while it is open, and nothing here reacts behind the home menu.
+            bool typing = VrKeyboard.IsOpen;
+            if (typing || HomeMenu.IsOpen) { onWindow = onThis = false; }
+            if (onThis) ControllerModal.Take(this); else ControllerModal.Release(this);
 
-            var pad = Gamepad.current;
+            var pad = ControllerModal.IsOwnedByOther(this) ? null : Gamepad.current;
             bool stepsDone = Flow.Steps.StateOf(5) == StepState.Ok;
             float px = 0f, py = 0f;
             bool mapped = onWindow && Map(out px, out py);
@@ -144,7 +149,7 @@ namespace DiyVr.AppWindows
             // A pinch released on the window is a tap (same pinch feed the UI kit uses).
             if (_hands != null) _pinch.Update(_hands.ResultVersion, _hands.LatestHands, _hands.LatestSlots, _hands.LatestFrame.Intrinsics, now);
             else if (_pinch.Pinching) _pinch.Reset();
-            if (_pinch.Ended && mapped && stepsDone && !_tap.Active)
+            if (!typing && _pinch.Ended && mapped && stepsDone && !_tap.Active)
             {
                 TouchOp pdown = _tap.Begin(px, py, now);
                 _host.BeginTouch(pdown.Action, pdown.X, pdown.Y);
@@ -185,10 +190,12 @@ namespace DiyVr.AppWindows
 
         public void Close()
         {
-            if (_owning) { _owning = false; DiyVr.Core.ControllerModal.IsOpen = false; }
+            ControllerModal.Release(this);
             AppWindowsApi.OnClosed(this);
             Destroy(gameObject);
         }
+
+        private void OnDisable() { ControllerModal.Release(this); }
 
         private void OnDestroy()
         {
