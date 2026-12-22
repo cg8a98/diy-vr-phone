@@ -21,6 +21,7 @@ import com.diyvr.appwindows.Wire;
  */
 public final class AppWindowService extends Binder {
     private final Context shell;
+    private final CallerGate gate;
     private VirtualDisplayMaker display;
     private InputInjector input;
     private IBinder owner;
@@ -30,6 +31,7 @@ public final class AppWindowService extends Binder {
 
     /** Shizuku 13+ calls this one first. */
     public AppWindowService(Context context) {
+        gate = new CallerGate(context);
         Context base = context;
         try {
             if (base == null) base = ShellContext.systemContext();
@@ -45,12 +47,14 @@ public final class AppWindowService extends Binder {
     @Override
     protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (code == Proto.DESTROY) {
+            gate.requireOwnerOrSystem();
             release();
             System.exit(0);
             return true;
         }
         if (code < Proto.CREATE_DISPLAY || code > Proto.INFO) return super.onTransact(code, data, reply, flags);
         data.enforceInterface(Proto.DESCRIPTOR);
+        gate.requireOwner();
         String result;
         try {
             switch (code) {
@@ -77,6 +81,7 @@ public final class AppWindowService extends Binder {
 
     private synchronized String createDisplay(Surface s, int w, int h, int dpi, IBinder token) {
         if (shell == null) return Wire.fail(4, "the service has no system context (Shizuku gave none and ActivityThread has none)");
+        if (!Limits.size(w, h, dpi)) { s.release(); return Wire.fail(4, "bad window size"); }
         if (display != null) release();
         try {
             display = VirtualDisplayMaker.create(shell, "DiyVR app window", w, h, dpi, s);
@@ -119,6 +124,7 @@ public final class AppWindowService extends Binder {
     private synchronized String touch(int action, float x, float y) {
         if (display == null) return Wire.fail(7, "no virtual screen yet");
         if (input == null) return Wire.fail(7, "the input service could not be opened");
+        if (!Limits.touch(action, x, y)) return Wire.fail(7, "bad touch");
         try {
             input.touch(display.displayId, action, x, y);
             return Wire.ok(7, "touch " + action);
@@ -130,6 +136,7 @@ public final class AppWindowService extends Binder {
     private synchronized String key(int keyCode) {
         if (display == null) return Wire.fail(7, "no virtual screen yet");
         if (input == null) return Wire.fail(7, "the input service could not be opened");
+        if (!Limits.key(keyCode)) return Wire.fail(7, "that key is not allowed");
         try {
             input.key(display.displayId, keyCode);
             return Wire.ok(7, "key " + KeyEvent.keyCodeToString(keyCode));
@@ -140,6 +147,7 @@ public final class AppWindowService extends Binder {
 
     private synchronized String resize(int w, int h, int dpi) {
         if (display == null) return Wire.fail(4, "no virtual screen yet");
+        if (!Limits.size(w, h, dpi)) return Wire.fail(4, "bad window size");
         try {
             display.display.resize(w, h, dpi);
             return Wire.ok(4, "resized to " + w + "x" + h);
