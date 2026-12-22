@@ -149,6 +149,16 @@ namespace DiyVr.Tests.PcVr
         }
 
         [Test]
+        public void EveryTileStatusIsShortEnoughForItsRow()
+        {
+            foreach (PcVrState s in System.Enum.GetValues(typeof(PcVrState)))
+            {
+                Assert.LessOrEqual(PcVrMode.ShortFor(s).Length, 19, s.ToString());
+                Assert.LessOrEqual(PcVrMode.ShortFor(s, true).Length, 19, s.ToString());
+            }
+        }
+
+        [Test]
         public void ShortStatusFollowsThePicture()
         {
             Assert.AreEqual("Waiting for video", PcVrMode.ShortFor(PcVrState.Streaming));
