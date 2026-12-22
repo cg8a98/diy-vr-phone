@@ -11,6 +11,10 @@ namespace DiyVr.Movies
     {
         private static CinemaController C { get { return CinemaController.Instance; } }
 
+        /// <summary>Raised when a video is about to start, before the room is darkened.</summary>
+        public static event Action Starting;
+        internal static void RaiseStarting() { var h = Starting; if (h != null) h(); }
+
         /// <summary>
         /// Starts a video. <paramref name="url"/> is an http(s) address (HLS too) or a content:// / file:// address.
         /// <paramref name="headers"/> go with every request (for example Jellyfin's auth header). Plain http is allowed only
