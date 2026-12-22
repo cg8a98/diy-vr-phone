@@ -95,6 +95,7 @@ namespace DiyVr.PcVr
             _video = new PcVrVideo();
             _machine.Changed += s => { var h = StateChanged; if (h != null) h(s); };
             _machine.Changed += ReportBusy;
+            _machine.Changed += ReportPicture;
             _gameMode = new PcVrGameMode(new IGameModeSwitch[]
             {
                 new BehaviourSwitch<PassthroughController>("camera view", () => FindFirstObjectByType<PassthroughController>()),
@@ -330,6 +331,9 @@ namespace DiyVr.PcVr
         }
 
         public const string BusyKey = "pcvr";
+
+        /// <summary>Other features' panels hide while the game's picture is shown.</summary>
+        public static void ReportPicture(PcVrState s) { DiyVr.Core.PcPicture.Shown = s == PcVrState.Streaming; }
 
         /// <summary>While PC mode is on, heat and idle saving must not dim or halve the picture.</summary>
         public static void ReportBusy(PcVrState s)

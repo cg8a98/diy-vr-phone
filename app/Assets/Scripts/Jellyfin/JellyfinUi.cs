@@ -4,6 +4,7 @@ using DiyVr.Interaction;
 using DiyVr.Keyboard;
 using DiyVr.Ui;
 using UnityEngine;
+using DiyVr.Core;
 
 namespace DiyVr.Jellyfin
 {
@@ -141,7 +142,7 @@ namespace DiyVr.Jellyfin
             else ShowConnect();
         }
 
-        public void Close() { HideAll(); }
+        public void Close() { _paused = null; HideAll(); }
 
         private void HideAll()
         {
@@ -624,8 +625,24 @@ namespace DiyVr.Jellyfin
 
         // ---- per frame -------------------------------------------------------------------------------------------
 
-        private void Update()
+        private UiPanel _paused;
+
+        private void Update() { RunUpdate(); }
+
+        /// <summary>One frame. Public so an EditMode test can drive it.</summary>
+        public void RunUpdate()
         {
+            // While a PC game is on screen the browser is hidden, and the same page comes back afterwards.
+            if (PcPicture.Shown)
+            {
+                if (IsOpen) { _paused = _active; _active.Hide(); }
+                return;
+            }
+            if (_paused != null)
+            {
+                if (_paused == _active) _paused.Show();
+                _paused = null;
+            }
             if (_svc == null || _active == null || !_active.IsShown) return;
             if (_active == ConnectPanel)
             {

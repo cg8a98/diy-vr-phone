@@ -179,6 +179,7 @@ namespace DiyVr.Tests.AppWindows
             var input = Object.FindFirstObjectByType<DiyVr.Ui.UiInput>();
             if (input != null) Object.DestroyImmediate(input.gameObject);
             Api.UseBackend(null);
+            PcPicture.Shown = false;
             if (VrKeyboard.Controller != null) Object.DestroyImmediate(VrKeyboard.Controller.gameObject);
         }
 
@@ -237,6 +238,39 @@ namespace DiyVr.Tests.AppWindows
             Assert.AreEqual(WindowSession.LostText, Api.Manager.Views[0].Session.Message);
             Api.CloseAll();
             Assert.AreEqual(0, Api.Windows.Count);
+        }
+
+        [Test]
+        public void APcGamePicture_HidesWindowsAndKeyboard_AndBringsThemBack()
+        {
+            Api.OpenLauncher();
+            Api.Open("com.a.one");
+            Run(Time.unscaledTime, 6);
+            var view = Api.Manager.Views[0];
+            Api.Manager.Launcher.Panel.Show();
+            Assert.IsTrue(Api.OpenKeyboard(view.Id));
+            var keyboard = VrKeyboard.Controller;
+
+            PcPicture.Shown = true;
+            Run(Time.unscaledTime + 2f, 2);
+            keyboard.RunUpdate(Time.unscaledTime);
+            Assert.IsFalse(view.gameObject.activeSelf);
+            Assert.IsFalse(Api.Manager.Launcher.Panel.IsShown);
+            Assert.IsFalse(keyboard.View.gameObject.activeSelf);
+            Assert.IsFalse(ControllerModal.IsOpen, "the game keeps the controller");
+            Assert.AreEqual("paused in PC game", Api.Status);
+            Api.Open("com.b.two");
+            Run(Time.unscaledTime + 3f, 1);
+            Assert.IsFalse(Api.Manager.Views[1].gameObject.activeSelf, "opened meanwhile: hidden too");
+
+            PcPicture.Shown = false;
+            Run(Time.unscaledTime + 4f, 1);
+            keyboard.RunUpdate(Time.unscaledTime);
+            Assert.AreEqual(2, Api.Windows.Count);
+            Assert.IsTrue(view.gameObject.activeSelf);
+            Assert.AreEqual(WindowState.Live, view.Session.State);
+            Assert.IsTrue(keyboard.View.gameObject.activeSelf);
+            Assert.IsTrue(VrKeyboard.IsOpen);
         }
 
         private static void Press(KeyType type, string value = null)

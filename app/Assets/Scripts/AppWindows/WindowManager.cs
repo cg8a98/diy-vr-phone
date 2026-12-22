@@ -34,7 +34,7 @@ namespace DiyVr.AppWindows
         private AppWindowView _focused, _touching, _moving;
         private Vector2 _pinchStart;
         private float _moveDistance, _nextPoll, _nextProbe, _nextLookup;
-        private bool _wasMoveHeld;
+        private bool _wasMoveHeld, _paused, _launcherPaused;
         private AppWindowView _typingInto; // the window whose Keyboard button opened the keyboard
         private List<AppEntry> _apps;
         private string _notice = string.Empty;
@@ -260,10 +260,37 @@ namespace DiyVr.AppWindows
         public void RunUpdate(float now)
         {
             Lookup(now);
+            if (PcPicture.Shown) { Pause(now); return; }
+            if (_paused) Resume();
             if (_windows.Count == 0 && (Launcher == null || !Launcher.Panel.IsShown)) { Own(false); return; }
             if (now >= _nextPoll) { _nextPoll = now + PollSeconds; Poll(now); }
             UpdateWindows(now);
             UpdateInput(now);
+        }
+
+        // A PC game is on screen: nothing is drawn, gazed at or typed. The windows stay open and their sessions keep
+        // being followed; only their pictures stop updating. Runs every frame, so anything opened meanwhile hides too.
+        private void Pause(float now)
+        {
+            _paused = true;
+            EndTouch();
+            _moving = null;
+            _focused = null;
+            _wasMoveHeld = true;
+            _pinch.Reset();
+            Own(false);
+            for (int i = 0; i < _windows.Count; i++)
+                if (_windows[i].gameObject.activeSelf) _windows[i].gameObject.SetActive(false);
+            if (Launcher != null && Launcher.Panel.IsShown) { _launcherPaused = true; Launcher.Panel.Hide(); }
+            if (_windows.Count > 0 && now >= _nextPoll) { _nextPoll = now + PollSeconds; Poll(now); }
+        }
+
+        private void Resume()
+        {
+            _paused = false;
+            for (int i = 0; i < _windows.Count; i++) _windows[i].gameObject.SetActive(true);
+            if (_launcherPaused) Launcher.Panel.Show();
+            _launcherPaused = false;
         }
 
         private void Poll(float now)

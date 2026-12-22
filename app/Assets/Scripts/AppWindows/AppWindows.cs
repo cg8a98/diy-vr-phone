@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DiyVr.Core;
 using UnityEngine;
 
 namespace DiyVr.AppWindows
@@ -78,6 +79,7 @@ namespace DiyVr.AppWindows
             get
             {
                 int open = _manager == null ? 0 : _manager.Count;
+                if (PcPicture.Shown) return "paused in PC game";
                 if (open > 0) return open + " open";
                 if (Time.unscaledTime < _nextCheck) return _cached;
                 _nextCheck = Time.unscaledTime + 1f;

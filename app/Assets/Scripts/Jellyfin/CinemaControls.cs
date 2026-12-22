@@ -1,4 +1,5 @@
 using System;
+using DiyVr.Core;
 using DiyVr.Movies;
 using DiyVr.Ui;
 using UnityEngine;
@@ -229,8 +230,25 @@ namespace DiyVr.Jellyfin
             return -1;
         }
 
-        private void Update()
+        private UiPanel _paused;
+
+        private void Update() { RunUpdate(); }
+
+        /// <summary>One frame. Public so an EditMode test can drive it.</summary>
+        public void RunUpdate()
         {
+            // Hidden while a PC game is on screen; the same page comes back afterwards.
+            if (PcPicture.Shown)
+            {
+                if (IsShown) { _paused = Panel.IsShown ? Panel : PicturePanel; Panel.Hide(); PicturePanel.Hide(); }
+                return;
+            }
+            if (_paused != null)
+            {
+                _paused.Show();
+                _paused = null;
+                if (_hideAt > 0f) _hideAt = Time.unscaledTime + ControlsLogic.AutoHideSeconds;
+            }
             var state = Cinema.State;
             if (ControlsLogic.ShouldAutoShow(_prev, state, _autoShown)) { _autoShown = true; Show(true); }
             if (state == CinemaState.Idle || state == CinemaState.Ended || state == CinemaState.Error) _autoShown = false;

@@ -142,6 +142,25 @@ namespace DiyVr.Keyboard
                 if (ControllerModal.IsOwnedBy(this) && !AnyHeld(pad)) ReleaseController();
                 return;
             }
+            // A PC game is on screen: hide and hand the controller back, keep what was typed.
+            if (PcPicture.Shown)
+            {
+                if (View.gameObject.activeSelf)
+                {
+                    View.gameObject.SetActive(false);
+                    ReleaseController();
+                    _heldKey = _pinchKey = -1;
+                }
+                return;
+            }
+            if (!View.gameObject.activeSelf)
+            {
+                View.gameObject.SetActive(true);
+                Place();
+                TakeController();
+                _armed = false;
+                _pinchWas = true;
+            }
             if (InputKeyboard.current != _typing) Listen();
 
             if (_gaze == null && now >= _nextLookup)
@@ -267,7 +286,7 @@ namespace DiyVr.Keyboard
         /// <summary>One character from a real keyboard.</summary>
         public void TextInput(char c)
         {
-            if (Session == null || char.IsControl(c)) return;
+            if (Session == null || PcPicture.Shown || char.IsControl(c)) return;
             if (char.IsHighSurrogate(c)) { _highSurrogate = c; return; }
             string s = char.IsLowSurrogate(c) ? new string(new[] { _highSurrogate, c }) : c.ToString();
             _highSurrogate = '\0';

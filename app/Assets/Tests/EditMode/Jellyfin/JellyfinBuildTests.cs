@@ -90,6 +90,30 @@ namespace DiyVr.Tests.Jellyfin
         }
 
         [Test]
+        public void APcGamePicture_HidesBrowserAndControls_AndBringsThemBack()
+        {
+            _root = JellyfinBootstrap.Install(_dir);
+            var ui = _root.GetComponent<JellyfinUi>();
+            var c = _root.GetComponent<CinemaControls>();
+            ui.Open();
+            c.Show(false);
+            try
+            {
+                DiyVr.Core.PcPicture.Shown = true;
+                ui.RunUpdate();
+                c.RunUpdate();
+                Assert.IsFalse(ui.IsOpen);
+                Assert.IsFalse(c.IsShown);
+                DiyVr.Core.PcPicture.Shown = false;
+                ui.RunUpdate();
+                c.RunUpdate();
+                Assert.IsTrue(ui.ConnectPanel.IsShown);
+                Assert.IsTrue(c.Panel.IsShown);
+            }
+            finally { DiyVr.Core.PcPicture.Shown = false; }
+        }
+
+        [Test]
         public void Controls_ShowAndRefresh_WithoutACinema()
         {
             _root = JellyfinBootstrap.Install(_dir);
