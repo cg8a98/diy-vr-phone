@@ -2,6 +2,13 @@ using UnityEngine;
 
 namespace DiyVr.Interaction
 {
+    /// <summary>Something that can point the gaze ray instead of the head (eye tracking). World directions.</summary>
+    public interface IGazeDirection
+    {
+        /// <summary>The direction to point in this frame; return <paramref name="head"/>.forward to leave it to the head.</summary>
+        Vector3 Direction(Transform head, float deltaTime);
+    }
+
     /// <summary>
     /// Casts a ray along the head's forward direction every frame, tracks the <see cref="Gazeable"/> it hits
     /// and draws a ~1 degree reticle at the hit point (or 2 m ahead when nothing is hit).
@@ -22,6 +29,15 @@ namespace DiyVr.Interaction
         /// <summary>True when the ray hit any collider this frame.</summary>
         public bool HasHit { get; private set; }
 
+        /// <summary>Who points. Null (the default) = the head.</summary>
+        public IGazeDirection DirectionProvider { get; set; }
+
+        /// <summary>Changes the reticle's colour, e.g. to show that something else than the head is pointing.</summary>
+        public void TintReticle(Color color)
+        {
+            if (_material != null) _material.color = color;
+        }
+
         private readonly GazeTargetSwitch<Gazeable> _switch = new GazeTargetSwitch<Gazeable>();
         private Transform _head;
         private Transform _reticle;
@@ -36,7 +52,7 @@ namespace DiyVr.Interaction
         private void LateUpdate()
         {
             Vector3 origin = _head.position;
-            Vector3 dir = _head.forward;
+            Vector3 dir = DirectionProvider != null ? DirectionProvider.Direction(_head, Time.unscaledDeltaTime) : _head.forward;
             RaycastHit hit;
             HasHit = Physics.Raycast(origin, dir, out hit, maxDistance, hitMask, QueryTriggerInteraction.Ignore);
 
@@ -50,7 +66,7 @@ namespace DiyVr.Interaction
 
             float dist = GazeMath.ReticleDistance(HasHit, hit.distance, missDistance);
             HitPoint = origin + dir * dist;
-            PlaceReticle(origin, dist);
+            PlaceReticle(origin, dir, dist);
         }
 
         private void Switch(Gazeable target)
@@ -62,12 +78,12 @@ namespace DiyVr.Interaction
             if (entered != null) entered.GazeEnter();
         }
 
-        private void PlaceReticle(Vector3 origin, float dist)
+        private void PlaceReticle(Vector3 origin, Vector3 dir, float dist)
         {
             if (_reticle == null) return;
-            _reticle.position = origin + _head.forward * dist;
+            _reticle.position = origin + dir * dist;
             // Same orientation as the head, so the quad faces the viewer (eyes sit only ~3 cm either side).
-            _reticle.rotation = _head.rotation;
+            _reticle.rotation = dir == _head.forward ? _head.rotation : Quaternion.LookRotation(dir, _head.up);
             float s = GazeMath.ReticleScale(dist, reticleDegrees);
             _reticle.localScale = new Vector3(s, s, 1f);
         }
