@@ -14,6 +14,7 @@ require activity   com.diyvr.cinema.CinemaFilePickerActivity
 require provider   androidx.core.content.FileProvider
 require provider   rikka.shizuku.ShizukuProvider
 
+forbid  permission android.permission.QUERY_ALL_PACKAGES
 forbid  permission android.permission.RECORD_AUDIO
 forbid  permission android.permission.READ_EXTERNAL_STORAGE
 forbid  permission android.permission.MANAGE_EXTERNAL_STORAGE
