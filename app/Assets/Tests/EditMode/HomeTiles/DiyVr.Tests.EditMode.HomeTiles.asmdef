@@ -12,6 +12,7 @@
         "DiyVr.Notifications",
         "DiyVr.Thermal",
         "DiyVr.AppWindows",
+        "DiyVr.HomeSpace",
         "DiyVr.PcVr",
         "DiyVr.Power",
         "DiyVr.Keyboard",

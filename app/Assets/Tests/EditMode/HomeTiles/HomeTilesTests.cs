@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using DiyVr.AppWindows;
 using DiyVr.Home;
+using DiyVr.HomeSpaceFeature;
 using DiyVr.Keyboard;
 using DiyVr.Notifications;
 using DiyVr.PcVr;
@@ -27,6 +28,7 @@ namespace DiyVr.Tests.HomeTiles
             NotificationBootstrap.RegisterTiles();
             ThermalGovernorBootstrap.RegisterTiles();
             AppWindowsBootstrap.Register();
+            HomeSpaceBootstrap.RegisterTiles();
             PcVrHost.RegisterTile();
             PowerBootstrap.RegisterTiles();
             KeyboardBootstrap.RegisterTiles();
@@ -76,7 +78,7 @@ namespace DiyVr.Tests.HomeTiles
             var texts = new List<string>
             {
                 "Needs a scan", "OFF, no wall", "On, not ready", "On, something close", "Loaded", "Not locked",
-                "needs Shizuku", "start Shizuku", "needs permission", "step 5 failed", "10/10 collected",
+                "needs Shizuku", "start Shizuku", "needs permission", "step 5 failed", "10/10 collected", "Off", "On, paused", "Stopped (error)",
             };
             for (int bits = 0; bits < 32; bits++)
                 texts.Add(VrNotifications.BuildShortStatus((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0, DndState.Failed));
