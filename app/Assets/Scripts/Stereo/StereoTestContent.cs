@@ -13,7 +13,7 @@ namespace DiyVr.Stereo
         [Tooltip("Rig whose forward direction places the content. Defaults to the first StereoRig found.")]
         public Transform head;
         public float gridDistance = 2.5f;
-        public float gridHeight = 3f;     // metres, grid is gridHeight tall and 2x as wide
+        public float gridHeight = 6f;     // metres, grid is gridHeight tall and 2x as wide
         public float cubeDistance = 1f;
         public float cubeSize = 0.2f;
 
@@ -71,7 +71,7 @@ namespace DiyVr.Stereo
             quad.transform.SetParent(head, false);
             quad.transform.localPosition = new Vector3(0f, 0f, gridDistance);
             quad.transform.localScale = new Vector3(gridHeight * 2f, gridHeight, 1f);
-            var mat = new Material(shader) { mainTexture = MakeGridTexture(1024, 512, 16) };
+            var mat = new Material(shader) { mainTexture = MakeGridTexture(2048, 1024, 32) };
             quad.GetComponent<MeshRenderer>().sharedMaterial = mat;
             _grid = quad;
             _grid.SetActive(_gridVisible);

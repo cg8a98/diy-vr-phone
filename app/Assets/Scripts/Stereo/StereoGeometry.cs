@@ -28,11 +28,22 @@ namespace DiyVr.Stereo
 
     public static class StereoGeometry
     {
-        /// <summary>Tangent of the view angle seen at one screen edge: undistort the edge, then clamp.</summary>
+        /// <summary>
+        /// The tangent of the angle at which a screen point (radius from the lens centre, in units of the screen to lens
+        /// distance) is seen through the lens. This is Cardboard's Distort: the lens magnifies more towards its edge.
+        /// </summary>
+        private static double SeenTan(double screenRadius, StereoParams p)
+        {
+            return p.ReversedLens
+                ? CardboardDistortion.DistortInverse(screenRadius, p.K1, p.K2)
+                : CardboardDistortion.Distort(screenRadius, p.K1, p.K2);
+        }
+
+        /// <summary>Tangent of the view angle seen at one screen edge, clamped. Beyond the clamp the screen is black.</summary>
         private static double EdgeTan(double relMetres, StereoParams p)
         {
             double s = Math.Abs(relMetres) / p.ScreenToLens;
-            double t = CardboardDistortion.DistortInverse(s, p.K1, p.K2);
+            double t = SeenTan(s, p);
             t = Math.Min(t, Math.Tan(p.MaxHalfFovRadians));
             return relMetres < 0 ? -t : t;
         }
@@ -68,8 +79,8 @@ namespace DiyVr.Stereo
             double sx = relX / g.P.ScreenToLens;
             double sy = relY / g.P.ScreenToLens;
             double r = Math.Sqrt(sx * sx + sy * sy);
-            // Near the centre the ratio tends to 1 / DistortionFactor(0) = 1.
-            double scale = r > 1e-12 ? CardboardDistortion.DistortInverse(r, g.P.K1, g.P.K2) / r : 1.0;
+            // Near the centre the ratio tends to DistortionFactor(0) = 1.
+            double scale = r > 1e-12 ? SeenTan(r, g.P) / r : 1.0;
             double tx = sx * scale;
             double ty = sy * scale;
             double u = (tx - g.TanLeft) / (g.TanRight - g.TanLeft);
