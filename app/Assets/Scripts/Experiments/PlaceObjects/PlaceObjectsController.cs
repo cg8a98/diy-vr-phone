@@ -62,13 +62,25 @@ namespace DiyVr.Experiments.PlaceObjects
             // D-pad DOWN belongs to the keyboard, align mode, the cinema chord and the lens tool while they are up.
             if (pad != null && pad.dpad.down.wasPressedThisFrame && !ControllerModal.IsOpen && !GestureArbiter.Shared.LensToolOpen) ClearAll();
 
-            if (_hands == null) _hands = FindFirstObjectByType<HandTrackingService>();
+            if (!IsOn) return; // off: no hand reading at all
+            if (_hands == null && Time.unscaledTime >= _nextHandsLookup)
+            {
+                _nextHandsLookup = Time.unscaledTime + 1f;
+                _hands = FindFirstObjectByType<HandTrackingService>();
+            }
             FeedPinch();
         }
 
+        private float _nextHandsLookup, _nextGazeLookup;
+        private bool[] _seen;
+
         private void LateUpdate()
         {
-            if (_gaze == null) _gaze = FindFirstObjectByType<GazePointer>();
+            if (_gaze == null && Time.unscaledTime >= _nextGazeLookup)
+            {
+                _nextGazeLookup = Time.unscaledTime + 1f;
+                _gaze = FindFirstObjectByType<GazePointer>();
+            }
             if (_gaze == null || !IsOn) { _pinch.Spend(); SetPreview(false); return; }
             if (!EnsureAr()) { _pinch.Spend(); SetPreview(false); return; }
 
@@ -210,7 +222,9 @@ namespace DiyVr.Experiments.PlaceObjects
             IReadOnlyList<HandPose> hands = _hands.LatestHands;
             // Detector per hand from the stable hand slots, not the Left/Right label (which flips now and then).
             int[] slots = PinchSlots.Assign(hands, _hands.LatestSlots);
-            bool[] seen = new bool[_detectors.Length];
+            if (_seen == null) _seen = new bool[_detectors.Length];
+            bool[] seen = _seen;
+            System.Array.Clear(seen, 0, seen.Length);
 
             for (int h = 0; h < slots.Length; h++)
             {

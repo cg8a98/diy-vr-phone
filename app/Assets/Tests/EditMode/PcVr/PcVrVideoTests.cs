@@ -149,6 +149,22 @@ namespace DiyVr.Tests.PcVr
         }
 
         [Test]
+        public void PanelsPauseOnlyWhileThePictureIsShown()
+        {
+            var machine = new PcVrStateMachine();
+            machine.Changed += PcVrHost.ReportPicture;
+            machine.Start(true, 0f);
+            Assert.IsFalse(DiyVr.Core.PcPicture.Shown, "still looking for the PC");
+            machine.OnStreamingStarted(1f);
+            Assert.IsTrue(DiyVr.Core.PcPicture.Shown);
+            machine.OnStreamingStopped(2f);
+            Assert.IsFalse(DiyVr.Core.PcPicture.Shown, "connection lost: the normal view");
+            machine.OnStreamingStarted(3f);
+            machine.Stop();
+            Assert.IsFalse(DiyVr.Core.PcPicture.Shown);
+        }
+
+        [Test]
         public void PcModeCountsAsBusyOnlyWhileOn()
         {
             DiyVr.Power.BusyRegistry.Clear();

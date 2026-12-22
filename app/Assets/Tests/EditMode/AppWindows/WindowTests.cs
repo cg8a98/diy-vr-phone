@@ -179,6 +179,7 @@ namespace DiyVr.Tests.AppWindows
             var input = Object.FindFirstObjectByType<DiyVr.Ui.UiInput>();
             if (input != null) Object.DestroyImmediate(input.gameObject);
             Api.UseBackend(null);
+            PcPicture.Shown = false;
             if (VrKeyboard.Controller != null) Object.DestroyImmediate(VrKeyboard.Controller.gameObject);
         }
 
@@ -237,6 +238,67 @@ namespace DiyVr.Tests.AppWindows
             Assert.AreEqual(WindowSession.LostText, Api.Manager.Views[0].Session.Message);
             Api.CloseAll();
             Assert.AreEqual(0, Api.Windows.Count);
+        }
+
+        [Test]
+        public void APcGamePicture_HidesWindowsAndKeyboard_AndBringsThemBack()
+        {
+            Api.OpenLauncher();
+            Api.Open("com.a.one");
+            Run(Time.unscaledTime, 6);
+            var view = Api.Manager.Views[0];
+            Api.Manager.Launcher.Panel.Show();
+            Assert.IsTrue(Api.OpenKeyboard(view.Id));
+            var keyboard = VrKeyboard.Controller;
+
+            PcPicture.Shown = true;
+            Run(Time.unscaledTime + 2f, 2);
+            keyboard.RunUpdate(Time.unscaledTime);
+            Assert.IsFalse(view.gameObject.activeSelf);
+            Assert.IsFalse(Api.Manager.Launcher.Panel.IsShown);
+            Assert.IsFalse(keyboard.View.gameObject.activeSelf);
+            Assert.IsFalse(ControllerModal.IsOpen, "the game keeps the controller");
+            Assert.AreEqual("paused in PC game", Api.Status);
+            Api.Open("com.b.two");
+            Run(Time.unscaledTime + 3f, 1);
+            Assert.IsFalse(Api.Manager.Views[1].gameObject.activeSelf, "opened meanwhile: hidden too");
+
+            PcPicture.Shown = false;
+            Run(Time.unscaledTime + 4f, 1);
+            keyboard.RunUpdate(Time.unscaledTime);
+            Assert.AreEqual(2, Api.Windows.Count);
+            Assert.IsTrue(view.gameObject.activeSelf);
+            Assert.AreEqual(WindowState.Live, view.Session.State);
+            Assert.IsTrue(keyboard.View.gameObject.activeSelf);
+            Assert.IsTrue(VrKeyboard.IsOpen);
+        }
+
+        [Test]
+        public void ReadyCheck_ClosedEvent_AndAppNames_WorkWithoutTheLauncher()
+        {
+            _fake.State = "installed=1;running=0;permission=0";
+            Assert.IsFalse(Api.IsReady);
+            Assert.AreEqual("start Shizuku", Api.Readiness);
+            Api.LoadAppNames();
+            Assert.IsNull(Api.Manager, "not ready: nothing is made");
+
+            _fake.State = "installed=1;running=1;permission=1;forever=0;version=13;uid=2000;prev11=0;asked=-2";
+            Api.UseBackend(_fake);
+            Assert.IsTrue(Api.IsReady);
+            Api.LoadAppNames();
+            Assert.IsNull(Api.Manager.Launcher);
+            var closed = new System.Collections.Generic.List<string>();
+            System.Action<string, bool> handler = (package, all) => closed.Add(package + (all ? " all" : ""));
+            Api.WindowClosed += handler;
+            try
+            {
+                Api.Open("com.a.one");
+                Api.Open("com.b.two");
+                Api.Manager.Close(Api.Manager.Views[0]);
+                Api.CloseAll();
+                CollectionAssert.AreEqual(new[] { "com.a.one", "com.b.two all" }, closed);
+            }
+            finally { Api.WindowClosed -= handler; }
         }
 
         private static void Press(KeyType type, string value = null)

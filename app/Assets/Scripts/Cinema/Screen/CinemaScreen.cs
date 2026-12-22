@@ -115,9 +115,15 @@ namespace DiyVr.Movies
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
         }
 
+        private float _nextRigLookup;
+
         private void OnBeginCamera(ScriptableRenderContext context, Camera cam)
         {
-            if (_rig == null) _rig = FindFirstObjectByType<DiyVr.Stereo.StereoRig>();
+            if (_rig == null && Time.unscaledTime >= _nextRigLookup)
+            {
+                _nextRigLookup = Time.unscaledTime + 1f;
+                _rig = FindFirstObjectByType<DiyVr.Stereo.StereoRig>();
+            }
             Shader.SetGlobalFloat(EyeId, EyeIndexFor(cam, _rig != null ? _rig.LeftEye : null, _rig != null ? _rig.RightEye : null));
         }
 

@@ -34,7 +34,7 @@ namespace DiyVr.AppWindows
         private AppWindowView _focused, _touching, _moving;
         private Vector2 _pinchStart;
         private float _moveDistance, _nextPoll, _nextProbe, _nextLookup;
-        private bool _wasMoveHeld;
+        private bool _wasMoveHeld, _paused, _launcherPaused;
         private AppWindowView _typingInto; // the window whose Keyboard button opened the keyboard
         private List<AppEntry> _apps;
         private string _notice = string.Empty;
@@ -73,9 +73,14 @@ namespace DiyVr.AppWindows
                 : gate == "needs permission" ? "Allow DiyVR in the Shizuku question on the phone."
                 : gate == "start Shizuku" ? "Start Shizuku on the phone (after each restart)."
                 : "Install and start the Shizuku app first.";
-            if (_apps == null || _apps.Count == 0) _apps = AppList.Parse(_backend.ListApps());
+            LoadAppNames();
             Launcher.SetApps(AppList.Order(_apps, AppList.ReadRecent(PlayerPrefs.GetString(RecentKey, string.Empty))));
             Launcher.StatusText = _notice.Length > 0 ? _notice : _apps.Count == 0 ? "The app list could not be read." : "Look at an app and press A";
+        }
+
+        internal void LoadAppNames()
+        {
+            if (_apps == null || _apps.Count == 0) _apps = AppList.Parse(_backend.ListApps());
         }
 
         private void Connect()
@@ -142,7 +147,9 @@ namespace DiyVr.AppWindows
             return "Phone app";
         }
 
-        public void Close(AppWindowView view)
+        public void Close(AppWindowView view) { Close(view, false); }
+
+        private void Close(AppWindowView view, bool all)
         {
             if (view == null || !_windows.Remove(view)) return;
             if (_typingInto == view) CloseKeyboard();
@@ -153,11 +160,12 @@ namespace DiyVr.AppWindows
             view.ReleasePicture();
             view.gameObject.SetActive(false);
             Kill(view.gameObject);
+            AppWindows.RaiseClosed(view.Package, all);
         }
 
         public void CloseAll()
         {
-            for (int i = _windows.Count - 1; i >= 0; i--) Close(_windows[i]);
+            for (int i = _windows.Count - 1; i >= 0; i--) Close(_windows[i], true);
         }
 
         public List<AppWindowInfo> Snapshot()
@@ -260,10 +268,37 @@ namespace DiyVr.AppWindows
         public void RunUpdate(float now)
         {
             Lookup(now);
+            if (PcPicture.Shown) { Pause(now); return; }
+            if (_paused) Resume();
             if (_windows.Count == 0 && (Launcher == null || !Launcher.Panel.IsShown)) { Own(false); return; }
             if (now >= _nextPoll) { _nextPoll = now + PollSeconds; Poll(now); }
             UpdateWindows(now);
             UpdateInput(now);
+        }
+
+        // A PC game is on screen: nothing is drawn, gazed at or typed. The windows stay open and their sessions keep
+        // being followed; only their pictures stop updating. Runs every frame, so anything opened meanwhile hides too.
+        private void Pause(float now)
+        {
+            _paused = true;
+            EndTouch();
+            _moving = null;
+            _focused = null;
+            _wasMoveHeld = true;
+            _pinch.Reset();
+            Own(false);
+            for (int i = 0; i < _windows.Count; i++)
+                if (_windows[i].gameObject.activeSelf) _windows[i].gameObject.SetActive(false);
+            if (Launcher != null && Launcher.Panel.IsShown) { _launcherPaused = true; Launcher.Panel.Hide(); }
+            if (_windows.Count > 0 && now >= _nextPoll) { _nextPoll = now + PollSeconds; Poll(now); }
+        }
+
+        private void Resume()
+        {
+            _paused = false;
+            for (int i = 0; i < _windows.Count; i++) _windows[i].gameObject.SetActive(true);
+            if (_launcherPaused) Launcher.Panel.Show();
+            _launcherPaused = false;
         }
 
         private void Poll(float now)

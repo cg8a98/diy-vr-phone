@@ -78,6 +78,7 @@ namespace DiyVr.Room
             }
             if (_visuals == null || _view == null) return;
 
+            if (!RoomBoundary.IsOn) { _visuals.Update(false, _probeLocal, 0); return; } // off: no probes
             Transform head = _head != null ? _head : (Camera.main != null ? Camera.main.transform : null);
             int n = RoomBoundary.CollectProbes(head != null ? head.position : Vector3.zero, head != null, _probeWorld);
             for (int i = 0; i < n; i++)

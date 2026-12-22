@@ -22,6 +22,8 @@ namespace DiyVr.PcVr
         private static readonly string[] KeepNames = { "Boundary Wall", "Depth Warning", "Notification Toast", "GazeReticle" };
 
         private readonly Dictionary<GameObject, int> _moved = new Dictionary<GameObject, int>();
+        // Objects already found not to be kept: reading names again on every scan made garbage.
+        private readonly HashSet<int> _rejected = new HashSet<int>();
         private Camera _left, _right;
         private float _nextScan;
 
@@ -56,7 +58,8 @@ namespace DiyVr.PcVr
             for (int i = 0; i < all.Length; i++)
             {
                 GameObject go = all[i].gameObject;
-                if (go.layer == OverlayLayer || go.layer >= LeftVideoLayer || !ShouldKeep(go.transform)) continue;
+                if (go.layer == OverlayLayer || go.layer >= LeftVideoLayer || _rejected.Contains(go.GetInstanceID())) continue;
+                if (!ShouldKeep(go.transform)) { _rejected.Add(go.GetInstanceID()); continue; }
                 _moved[go] = go.layer;
                 go.layer = OverlayLayer;
             }
@@ -67,6 +70,7 @@ namespace DiyVr.PcVr
             foreach (var pair in _moved)
                 if (pair.Key != null) pair.Key.layer = pair.Value;
             _moved.Clear();
+            _rejected.Clear();
             const int normal = ~(1 << StereoRig.CompositeLayer);
             if (_left != null) _left.cullingMask = PassthroughLayout.EyeCullingMask(normal, true);
             if (_right != null) _right.cullingMask = PassthroughLayout.EyeCullingMask(normal, false);

@@ -31,6 +31,8 @@ namespace DiyVr.Notifications
             _queue = queue;
         }
 
+        private float _nextHeadLookup;
+
         private void LateUpdate()
         {
             if (_queue == null) return;
@@ -42,13 +44,14 @@ namespace DiyVr.Notifications
                 return;
             }
 
-            if (_head == null)
+            if (_head == null && Time.unscaledTime >= _nextHeadLookup)
             {
+                _nextHeadLookup = Time.unscaledTime + 1f;
                 var rig = FindFirstObjectByType<StereoRig>();
                 if (rig != null) _head = rig.transform;
                 else if (Camera.main != null) _head = Camera.main.transform;
-                if (_head == null) return;
             }
+            if (_head == null) return;
 
             if (_queue.Version != _builtVersion || _panel == null) Rebuild();
 

@@ -134,6 +134,8 @@ namespace DiyVr.Hands
             _visible = true;
         }
 
+        private float _nextLookup;
+
         private void LateUpdate()
         {
             if (!_visible) return;
@@ -146,8 +148,12 @@ namespace DiyVr.Hands
                 return;
             }
 
-            if (_passthrough == null) _passthrough = FindFirstObjectByType<PassthroughController>();
-            if (_rig == null) _rig = FindFirstObjectByType<StereoRig>();
+            if ((_passthrough == null || _rig == null) && now >= _nextLookup)
+            {
+                _nextLookup = now + 1f;
+                if (_passthrough == null) _passthrough = FindFirstObjectByType<PassthroughController>();
+                if (_rig == null) _rig = FindFirstObjectByType<StereoRig>();
+            }
             bool onImage = _passthrough != null && _passthrough.IsVisible && _rig != null
                 && _rig.LeftEye != null && _rig.RightEye != null;
 
