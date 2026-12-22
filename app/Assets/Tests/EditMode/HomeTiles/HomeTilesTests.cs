@@ -5,6 +5,7 @@ using DiyVr.AppWindows;
 using DiyVr.Home;
 using DiyVr.Keyboard;
 using DiyVr.Notifications;
+using DiyVr.Power;
 using DiyVr.Room;
 using DiyVr.Thermal;
 using DiyVr.Ui;
@@ -25,6 +26,7 @@ namespace DiyVr.Tests.HomeTiles
             NotificationBootstrap.RegisterTiles();
             ThermalGovernorBootstrap.RegisterTiles();
             AppWindowsBootstrap.Register();
+            PowerBootstrap.RegisterTiles();
             KeyboardBootstrap.RegisterTiles();
         }
 
@@ -78,6 +80,8 @@ namespace DiyVr.Tests.HomeTiles
                 texts.Add(VrNotifications.BuildShortStatus((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0, DndState.Failed));
             for (int level = 0; level <= 4; level++) texts.Add(ThermalGovernor.BuildShortStatus(true, false, level));
             texts.Add(ThermalGovernor.BuildShortStatus(true, true, 0));
+            texts.Add(ThermalGovernor.HalfRateShortStatus);
+            texts.Add("On, dim screen");
             foreach (string s in new[] { RoomReskin.NotReadyText, "3/10 collected (paused, camera view)", "Done: 10/10 in 59:59", "Re-skin stopped: the scan changed",
                          "No free floor spots found for the collectibles", "The scan has no meshes to re-skin", "Re-skin: theme shader missing" })
                 texts.Add(ReskinBootstrap.TileText(s));

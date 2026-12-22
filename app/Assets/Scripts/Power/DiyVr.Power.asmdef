@@ -1,0 +1,33 @@
+{
+    "name": "DiyVr.Power",
+    "rootNamespace": "DiyVr.Power",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Power.Shared",
+        "DiyVr.Thermal",
+        "DiyVr.Tracking",
+        "DiyVr.Hands",
+        "DiyVr.Hands.Core",
+        "DiyVr.Room.Depth",
+        "DiyVr.Room.RoomFrame",
+        "DiyVr.Room.Accuracy",
+        "DiyVr.Experiments.PlaceObjects",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Player",
+        "DiyVr.Updater",
+        "DiyVr.Ui",
+        "DiyVr.Home.Registry",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
