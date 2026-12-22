@@ -111,13 +111,10 @@ namespace DiyVr.Tracking
             _frames.Add(dt);
             float target = Settings.predictionSeconds + (_frames.FrameSeconds(FrameCap) - DisplayTimeEstimator.DefaultFrame);
             target = Mathf.Max(0f, target);
-            _horizon = float.IsNaN(_horizon) || dt <= 0f && !_frameSeen
+            _horizon = float.IsNaN(_horizon)
                 ? target
                 : Mathf.MoveTowards(_horizon, target, HorizonSlewPerSecond * Mathf.Min(dt, 0.1f));
-            _frameSeen = true;
         }
-
-        private bool _frameSeen;
 
         private void ApplySettings()
         {
