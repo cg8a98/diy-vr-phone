@@ -96,7 +96,7 @@ namespace DiyVr.Home
                 () => { var r = RoomF.Get(); return r == null || r.Frame == null ? NotAvailable : r.Frame.IsLocked ? "Locked" : "Not locked"; },
                 () => { var r = RoomF.Get(); if (r != null) { r.SetShown(true); r.Calibrate(); } },
                 true);
-            HomeMenu.Register("room.testcube", "Drop room test cube", HomeMenu.GroupRoom, 30,
+            HomeMenu.Register("room.testcube", "Drop room test cube", HomeMenu.GroupRoom, 80,
                 () => { var r = RoomF.Get(); return r == null || r.Data == null ? NotAvailable : r.Data.hasTestObject ? "Placed" : "None"; },
                 () =>
                 {
