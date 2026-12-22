@@ -35,8 +35,8 @@ namespace DiyVr.Hands
             {
                 _nextLookup = Time.unscaledTime + 1f;
                 _service = FindFirstObjectByType<HandTrackingService>();
-                if (_service == null) return;
             }
+            if (_service == null) return;
             if (_views == null)
             {
                 _probe = gameObject.AddComponent<HandLagProbe>();

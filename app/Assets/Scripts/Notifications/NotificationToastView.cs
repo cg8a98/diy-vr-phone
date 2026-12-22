@@ -50,8 +50,8 @@ namespace DiyVr.Notifications
                 var rig = FindFirstObjectByType<StereoRig>();
                 if (rig != null) _head = rig.transform;
                 else if (Camera.main != null) _head = Camera.main.transform;
-                if (_head == null) return;
             }
+            if (_head == null) return;
 
             if (_queue.Version != _builtVersion || _panel == null) Rebuild();
 
