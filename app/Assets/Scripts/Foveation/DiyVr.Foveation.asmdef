@@ -1,0 +1,21 @@
+{
+    "name": "DiyVr.Foveation",
+    "rootNamespace": "DiyVr.Foveation",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Debug",
+        "DiyVr.Home.Registry",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Player",
+        "DiyVr.Movies.Screen"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

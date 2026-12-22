@@ -11,6 +11,9 @@ namespace DiyVr.Diagnostics
         /// <summary>Returns the heat governor line, or null/empty for none.</summary>
         public static Func<string> Provider;
 
+        /// <summary>Returns the "Sharp centre" line, or null/empty for none.</summary>
+        public static Func<string> SecondProvider;
+
         /// <summary>The line to show, or an empty string.</summary>
         public static string Line()
         {

@@ -26,6 +26,7 @@ namespace DiyVr.Tests.InputAudit
             { "Cinema/Screen/CinemaScreen.cs", new Allowed(1, "_nextRigLookup") },
             { "Experiments/FiveButton/FiveButtonTest.cs", new Allowed(2, "_nextLookup") },
             { "Experiments/PlaceObjects/PlaceObjectsController.cs", new Allowed(3, "_nextFiveButtonCheck") },
+            { "Foveation/FoveationRunner.cs", new Allowed(1, "_nextRigLookup") },
             { "Hands/HandView.cs", new Allowed(2, "_nextLookup") },
             { "Hands/HandViewBootstrap.cs", new Allowed(1, "_nextLookup") },
             { "Interaction/GazeBootstrapRunner.cs", new Allowed(2, "MaxFrames") }, // gives up and removes itself

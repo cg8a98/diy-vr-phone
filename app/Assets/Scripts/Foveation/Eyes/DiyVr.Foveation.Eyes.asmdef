@@ -1,0 +1,21 @@
+{
+    "name": "DiyVr.Foveation.Eyes",
+    "rootNamespace": "DiyVr.Foveation.Eyes",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Foveation",
+        "DiyVr.Eyes.App",
+        "DiyVr.Eyes.Cameras",
+        "DiyVr.Interaction",
+        "DiyVr.Home.Registry"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

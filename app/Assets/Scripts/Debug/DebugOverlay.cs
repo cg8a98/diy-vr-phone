@@ -145,6 +145,8 @@ namespace DiyVr.Diagnostics
             _sb.Append("Thermal ").Append(_thermalLabel).Append('\n');
             string heat = OverlayExtraLines.Line();
             if (heat.Length > 0) _sb.Append(heat).Append('\n');
+            string sharp = OverlayExtraLines.SecondProvider?.Invoke();
+            if (!string.IsNullOrEmpty(sharp)) _sb.Append(sharp).Append('\n');
             _sb.Append("Build ").Append(Application.version);
             return _sb.ToString();
         }
