@@ -35,6 +35,8 @@ namespace DiyVr.Tests.InputAudit
             { "Room/Accuracy/AccuracyController.cs", new Reader("ControllerModal.IsOpen", "A/B not while owned or the menu is open; claims A/B") },
             { "Experiments/PlaceObjects/PlaceObjectsController.cs", new Reader("ControllerModal.IsOpen", "D-pad DOWN only while nobody owns") },
             { "Experiments/FiveButton/FiveButtonTest.cs", new Reader("ControllerModal.IsOpen", "left stick click only while nobody owns") },
+            { "PcVr/PcVrExit.cs", new Reader("ActionClaim.Claim(", "leave panel: claims A while open; A and START not while others have them") },
+            { "PcVr/PcVrHost.cs", new Reader("!HomeMenu.IsOpen", "reads START only so the menu is not toggled twice") },
             { "Updater/UpdatePrompt.cs", new Reader("Answerable(", "A/B only when nothing else could want them") },
             { "Power/PowerController.cs", new Reader("WakeGate", "holds the controller while dimmed, so the waking press does nothing else") },
         };

@@ -138,6 +138,18 @@ namespace DiyVr.Tests.InputAudit
         }
 
         [Test]
+        public void ActionClaim_HoldsUntilEveryOwnerLetsGo()
+        {
+            object a = new object(), b = new object();
+            ActionClaim.Claim(a);
+            ActionClaim.Claim(b);
+            ActionClaim.Release(b);
+            Assert.IsTrue(ActionClaim.Claimed, "the accuracy check keeps its claim when the PC panel closes");
+            ActionClaim.Release(a);
+            Assert.IsFalse(ActionClaim.Claimed);
+        }
+
+        [Test]
         public void UpdatePrompt_IsLastInLine()
         {
             Assert.IsTrue(UpdatePrompt.Answerable(true, false));
