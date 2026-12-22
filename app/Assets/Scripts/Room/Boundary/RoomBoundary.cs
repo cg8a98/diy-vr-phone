@@ -21,7 +21,9 @@ namespace DiyVr.Room
 
         private static PlayAreaView _view;
         private static bool _collidersReady;
+        private const string OnKey = "diyvr.boundary.on";
         private static bool _on = true;
+        private static bool _onLoaded;
         private static string _status = "Boundary: no scan loaded";
         private static readonly Vector3[] ProbePositions = new Vector3[ProbeSlots];
         private static readonly float[] ProbeTimes = new float[ProbeSlots];
@@ -31,7 +33,14 @@ namespace DiyVr.Room
         /// <summary>True once the scan can be hit by raycasts.</summary>
         public static bool CollidersReady { get { return _collidersReady; } }
         /// <summary>Whether the wall display is switched on (it only shows near the boundary anyway).</summary>
-        public static bool IsOn { get { return _on; } }
+        public static bool IsOn
+        {
+            get
+            {
+                if (!_onLoaded) LoadOn();
+                return _on;
+            }
+        }
         public static string Status { get { return _status; } }
 
         /// <summary>Raised when the play area becomes ready, changes (new scan) or goes away. Read <see cref="IsReady"/>.</summary>
@@ -47,11 +56,38 @@ namespace DiyVr.Room
         /// <summary>Switches the wall display on or off. Returns the new state.</summary>
         public static bool Toggle()
         {
-            _on = !_on;
+            SetOn(!IsOn);
             return _on;
         }
 
-        public static void SetOn(bool on) { _on = on; }
+        /// <summary>Switches the wall display and remembers the choice. Default on.</summary>
+        public static void SetOn(bool on)
+        {
+            _onLoaded = true;
+            _on = on;
+            try
+            {
+                PlayerPrefs.SetInt(OnKey, on ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>A few words for the home menu tile. Off says plainly that no wall will show.</summary>
+        public static string TileStatus
+        {
+            get { return !IsOn ? "OFF, no wall" : IsReady ? "On" : "On, not ready"; }
+        }
+
+        private static void LoadOn()
+        {
+            _onLoaded = true;
+            try { _on = PlayerPrefs.GetInt(OnKey, 1) != 0; }
+            catch (Exception) { _on = true; }
+        }
+
+        /// <summary>Forgets the cached switch so the next read comes from the saved setting (tests).</summary>
+        public static void ReloadSettings() { _onLoaded = false; }
 
         /// <summary>The outer outline in world coordinates at floor height, counter-clockwise from above. Empty if not ready. Do not change it.</summary>
         public static Vector3[] Outline { get { return _view != null ? _view.Outline : NoPoints; } }
@@ -154,7 +190,7 @@ namespace DiyVr.Room
         {
             _view = null;
             _collidersReady = false;
-            _on = true;
+            _onLoaded = false;
             _status = "Boundary: no scan loaded";
             Array.Clear(ProbeTimes, 0, ProbeTimes.Length);
             ReadyChanged = null;

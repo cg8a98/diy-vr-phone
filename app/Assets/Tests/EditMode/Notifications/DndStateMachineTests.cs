@@ -225,6 +225,25 @@ namespace DiyVr.Tests
         }
 
         [Test]
+        public void Restore_CancelsAPendingRetry_SoItNeverSwitchesDndOnAfterLettingGo()
+        {
+            var p = new FakePhone();
+            var m = Make(p);
+            m.Engage(); m.Restore();          // we changed something, so a retry is allowed
+            p.Filter = DndFilter.Priority;    // looks like the owner has it on (or Android lags): a re-check is pending
+            m.Engage();
+            Assert.AreEqual(DndState.UserHadDnd, m.State);
+            m.Restore();                      // notifications switched off, or the app paused
+            p.Filter = DndFilter.All;         // the old value is gone by the time the re-check would run
+            int calls = p.SetCalls;
+            for (int i = 0; i < 5; i++) m.Tick(DndStateMachine.RetrySeconds + 0.1f);
+            Assert.AreEqual(calls, p.SetCalls, "nothing may be set after Restore");
+            Assert.AreEqual(DndFilter.All, p.Filter);
+            Assert.IsFalse(m.IsEngaged);
+            Assert.IsFalse(p.Record.Engaged);
+        }
+
+        [Test]
         public void LeftoverRecord_IsUndoneBeforeEngagingAgain()
         {
             var p = new FakePhone();

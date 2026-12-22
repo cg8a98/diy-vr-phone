@@ -80,6 +80,30 @@ namespace DiyVr.Tests
         }
 
         [Test]
+        public void ShortStatus_SaysTheStateInAFewWords()
+        {
+            Assert.AreEqual("Phone only", VrNotifications.ShortStatus);
+            Assert.AreEqual("Off", VrNotifications.BuildShortStatus(true, false, true, true, true, DndState.Idle));
+            Assert.AreEqual("Needs access", VrNotifications.BuildShortStatus(true, true, false, false, false, DndState.NoAccess));
+            Assert.AreEqual("On, connecting", VrNotifications.BuildShortStatus(true, true, true, false, true, DndState.Engaged));
+            Assert.AreEqual("On, banners show", VrNotifications.BuildShortStatus(true, true, true, true, false, DndState.NoAccess));
+            Assert.AreEqual("On", VrNotifications.BuildShortStatus(true, true, true, true, true, DndState.Engaged));
+        }
+
+        [Test]
+        public void TileSelect_AsksForMissingAccess_OtherwiseToggles()
+        {
+            var ask = VrNotifications.SelectAction.RequestAccess;
+            var toggle = VrNotifications.SelectAction.Toggle;
+            Assert.AreEqual(ask, VrNotifications.DecideSelect(true, false, false, false));
+            Assert.AreEqual(ask, VrNotifications.DecideSelect(false, false, true, true));
+            Assert.AreEqual(ask, VrNotifications.DecideSelect(true, true, false, false));
+            Assert.AreEqual(toggle, VrNotifications.DecideSelect(true, true, false, true), "Do Not Disturb access is asked only once");
+            Assert.AreEqual(toggle, VrNotifications.DecideSelect(true, true, true, false));
+            Assert.AreEqual(toggle, VrNotifications.DecideSelect(false, true, false, false), "switching on comes first");
+        }
+
+        [Test]
         public void HideText_DefaultOffAndToggles()
         {
             bool before = VrNotifications.HideText;

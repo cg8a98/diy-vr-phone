@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into the app manifest (ticket 4.2 Jellyfin). Android backups are on by default for this app (the manifest does
+     not set allowBackup), so these two rules keep the Jellyfin sign-in file (folder "jellyfin" in the app's private files) out of
+     cloud backups and phone-to-phone transfers. The first is read by Android 12+, the second by Android 11 and older. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application
+        android:dataExtractionRules="@xml/jellyfin_data_extraction_rules"
+        android:fullBackupContent="@xml/jellyfin_backup_rules" />
+</manifest>

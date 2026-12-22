@@ -266,6 +266,27 @@ namespace DiyVr.Room
             return true;
         }
 
+        /// <summary>
+        /// Sets and saves the scan's pose in room coordinates and moves the scan there (used by the accuracy check's
+        /// "apply correction" and "undo"). False if no scan is loaded, align mode is open, or the file could not be written.
+        /// </summary>
+        public bool SetSavedPose(ScanPose inRoom)
+        {
+            EnsureInit();
+            if (_aligning || _root == null) return false;
+            string error;
+            if (!_store.Set(_key, inRoom, out error))
+            {
+                Say("Align: NOT saved, could not write the file", Time.unscaledTime);
+                return false;
+            }
+            _saved = inRoom;
+            _hasSaved = true;
+            RoomFrame frame = RoomFrame.Current;
+            if (frame != null && frame.IsLocked) Apply(ScanAlignMath.RoomToWorld(frame.Pose, inRoom));
+            return true;
+        }
+
         /// <summary>Closes align mode and puts the scan back where it was when align mode opened.</summary>
         public void CancelAlign()
         {

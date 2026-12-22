@@ -73,6 +73,9 @@ jobs:
     steps:
       - name: Free disk space
         run: |
+          # Keep aapt2 (for the APK manifest check) before the runner's Android SDK is deleted.
+          AAPT2="$(ls /usr/local/lib/android/sdk/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n 1)"
+          [ -z "$AAPT2" ] || cp "$AAPT2" "$RUNNER_TEMP/aapt2"
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift /usr/local/.ghcup
           sudo docker image prune --all --force
           df -h /
@@ -143,21 +146,15 @@ jobs:
           androidKeystorePass: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_PASS || '' }}
           androidKeyaliasName: ${{ github.event_name == 'push' && secrets.ANDROID_KEYALIAS_NAME || '' }}
           androidKeyaliasPass: ${{ github.event_name == 'push' && secrets.ANDROID_KEYALIAS_PASS || '' }}
-      - name: Check the APK manifest has what the updater needs
+      - name: Check the APK manifest
+        timeout-minutes: 2
         run: |
           APK="$(find build/Android -name '*.apk' | head -n 1)"
           [ -n "$APK" ] || { echo "::error::No APK found"; exit 1; }
-          unzip -p "$APK" AndroidManifest.xml > /tmp/manifest.bin
-          python3 - <<'PY'
-          import sys
-          d = open('/tmp/manifest.bin', 'rb').read()
-          missing = [s for s in ['android.permission.REQUEST_INSTALL_PACKAGES', 'androidx.core.content.FileProvider']
-                     if s.encode('utf-16-le') not in d and s.encode() not in d]
-          if missing:
-              print('::error::APK manifest is missing: ' + ', '.join(missing) + ' (the in-app updater cannot install updates)')
-              sys.exit(1)
-          print('APK manifest OK: install permission and FileProvider present')
-          PY
+          AAPT2="$RUNNER_TEMP/aapt2"
+          if [ ! -x "$AAPT2" ]; then sudo apt-get install -y -q aapt >/dev/null && AAPT2="$(command -v aapt2)"; fi
+          python3 scripts/test_check_apk_manifest.py
+          python3 scripts/check-apk-manifest.py "$AAPT2" "$APK" scripts/apk-manifest-expected.txt
       - uses: actions/upload-artifact@v4
         with:
           name: diy-vr-android-apk
