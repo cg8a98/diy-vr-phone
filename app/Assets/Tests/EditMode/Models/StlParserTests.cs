@@ -12,17 +12,18 @@ namespace DiyVr.Tests.ModelViewing
             Assert.Less((expected - actual).magnitude, 1e-4f, what + " expected " + expected + " was " + actual);
         }
 
-        // Hand calculated: STL (x, y, z) becomes Unity (x, z, y), then the middle of the box (5, 15, 10) is taken off.
+        // Hand calculated for a Y-up part: STL (x, y, z) becomes Unity (x, y, -z), then the middle of the box
+        // (5, 10, -15) is taken off.
         private static void AssertCorner(StlResult r)
         {
             Assert.IsNull(r.Error);
             Assert.AreEqual(4, r.Triangles);
-            Near(new Vector3(10, 30, 20), r.Size, "size: width, height, depth");
+            Near(new Vector3(10, 20, 30), r.Size, "size: width, height, depth");
             var v = r.Vertices;
-            Vector3 o = new Vector3(-5, -15, -10), x = new Vector3(5, -15, -10), y = new Vector3(-5, -15, 10), z = new Vector3(-5, 15, -10);
+            Vector3 o = new Vector3(-5, -10, 15), x = new Vector3(5, -10, 15), y = new Vector3(-5, 10, 15), z = new Vector3(-5, -10, -15);
             // First face in the file is O, Y, X: two corners are swapped to keep the outside outside.
-            Near(o, v[0]); Near(x, v[1]); Near(y, v[2]);
-            Near(z, v[4], "the 30 long leg points up");
+            Near(o, v[0], "corner"); Near(x, v[1], "the 10 leg points right"); Near(y, v[2], "the 20 leg points up");
+            Near(z, v[4], "the 30 leg points to the front, towards the viewer (-z)");
 
             // Unity's own rule: cross(b - a, c - a) points out of the part, on every face.
             Vector3 inside = (o + x + y + z) / 4f;

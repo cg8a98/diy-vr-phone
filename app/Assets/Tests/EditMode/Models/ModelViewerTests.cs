@@ -2,6 +2,7 @@ using System.Collections;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using DiyVr.Core;
 using DiyVr.Home;
 using DiyVr.Models;
@@ -108,25 +109,25 @@ namespace DiyVr.Tests.ModelViewing
             Assert.IsTrue(_viewer.Part.Panel.IsShown);
             Assert.IsFalse(_viewer.Library.Panel.IsShown);
             Assert.IsFalse(BusyRegistry.Any);
-            Assert.AreEqual("10 x 20 x 30 mm", _viewer.Part.Size.Text);
+            Assert.AreEqual("10 x 30 x 20 mm", _viewer.Part.Size.Text);
             Assert.AreEqual("", _viewer.Part.Note.Text);
             Assert.AreEqual("Part at real size", _viewer.Status);
-            Assert.AreEqual(0.030f, Shown().size.y, 1e-5f);
+            Assert.AreEqual(0.020f, Shown().size.y, 1e-5f, "Y is up, as in SolidWorks");
             Assert.AreEqual(_viewer.Root.position.y, Shown().min.y, 1e-4f, "stands on its lowest point");
             Assert.AreEqual(1f, _viewer.Root.position.z, 1e-4f, "about 1 m ahead");
             Assert.Less(_viewer.Part.Panel.transform.position.x, -0.8f, "the panel stands aside");
 
             Press(_viewer.Part.Units[(int)StlUnit.Inch]);
-            Assert.AreEqual("254 x 508 x 762 mm", _viewer.Part.Size.Text);
+            Assert.AreEqual("254 x 762 x 508 mm", _viewer.Part.Size.Text);
             Press(_viewer.Part.Units[(int)StlUnit.Millimetre]);
             Press(_viewer.Part.Scales[2]);
-            Assert.AreEqual(0.060f, Shown().size.y, 1e-5f);
+            Assert.AreEqual(0.040f, Shown().size.y, 1e-5f);
             Assert.AreEqual("NOT real size (2:1)", _viewer.Part.Note.Text);
-            Assert.AreEqual("10 x 20 x 30 mm", _viewer.Part.Size.Text, "the size stays the real one");
+            Assert.AreEqual("10 x 30 x 20 mm", _viewer.Part.Size.Text, "the size stays the real one");
             Press(_viewer.Part.TurnRight);
             Assert.AreEqual(15f, _viewer.Root.eulerAngles.y, 1e-3f);
             Press(_viewer.Part.Tip);
-            Assert.AreEqual("10 x 30 x 20 mm", _viewer.Part.Size.Text);
+            Assert.AreEqual("10 x 20 x 30 mm", _viewer.Part.Size.Text);
             Assert.AreEqual(_viewer.Root.position.y, Shown().min.y, 1e-4f);
             Press(_viewer.Part.Reset);
             Assert.AreEqual(ModelUnits.RealSize, _viewer.Ratio);
@@ -208,6 +209,49 @@ namespace DiyVr.Tests.ModelViewing
             StringAssert.Contains("cut short", _viewer.Library.Message.Text);
             AssertNothingCut();
             Assert.IsFalse(BusyRegistry.Any);
+        }
+
+        [Test]
+        public void UnitAndTip_AreRememberedPerModel_ScaleIsNot()
+        {
+            AddFromPhone();
+            Press(_viewer.Part.Units[(int)StlUnit.Centimetre]);
+            Press(_viewer.Part.Tip);
+            Press(_viewer.Part.Scales[2]);
+            Press(_viewer.Part.Remove);
+            Press(_viewer.Library.OpenButton);
+            RunUntilLoaded();
+            Assert.AreEqual((int)StlUnit.Centimetre, _viewer.Unit);
+            Assert.AreEqual(1, _viewer.TipSteps);
+            Assert.AreEqual(ModelUnits.RealSize, _viewer.Ratio);
+            Assert.AreEqual("100 x 200 x 300 mm", _viewer.Part.Size.Text);
+        }
+
+        [UnityTest]
+        public IEnumerator Teardown_WhileAGlbIsBuilding_FreesItWhenItArrives()
+        {
+            var build = new TaskCompletionSource<LoadedModel>();
+            bool started = false;
+            _viewer.BuildGlb = bytes => { started = true; return build.Task; };
+            _picker.Data = TestShapes.Glb();
+            _viewer.Open();
+            Press(_viewer.Library.PickButton);
+            var watch = Stopwatch.StartNew();
+            while (!started)
+            {
+                Assert.Less(watch.Elapsed.TotalSeconds, 20, "reading timed out");
+                Thread.Sleep(5);
+                _viewer.RunUpdate(0.02f);
+            }
+            _viewer.Teardown();
+            var content = new GameObject("late part");
+            build.SetResult(new LoadedModel { Content = content });
+            while (content != null)
+            {
+                Assert.Less(watch.Elapsed.TotalSeconds, 40, "the late model was not freed");
+                yield return null;
+            }
+            Assert.IsNull(_viewer.Model);
         }
 
         [UnityTest]

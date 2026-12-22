@@ -47,12 +47,12 @@ namespace DiyVr.Models
 
         /// <summary>
         /// How the loaded mesh is rotated before "Turn". glTF's front faces away after loading, so it gets half a turn.
-        /// One tip is a quarter turn backwards, which also stands up a part drawn with Y up (the SolidWorks habit).
+        /// One tip is a quarter turn forwards, which stands up a part saved with Z up, front to the viewer.
         /// </summary>
         public static Quaternion Orientation(int tipSteps, bool gltf)
         {
             Quaternion front = gltf ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
-            return Quaternion.Euler(-90f * (((tipSteps % 4) + 4) % 4), 0f, 0f) * front;
+            return Quaternion.Euler(90f * (((tipSteps % 4) + 4) % 4), 0f, 0f) * front;
         }
 
         /// <summary>The box around a box of this size after rotating it.</summary>

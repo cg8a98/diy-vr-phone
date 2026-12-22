@@ -22,6 +22,8 @@ namespace DiyVr.Models
         public const string FolderName = "models";
         public const string IncomingFileName = "incoming.tmp";
         public const int Keep = 10;
+        /// <summary>Added to a model's file name: the side file with its unit and tip.</summary>
+        public const string ViewEnding = ".view";
         private const int MaxName = 40;
 
         private readonly string _dir;
@@ -86,9 +88,11 @@ namespace DiyVr.Models
                 }
                 string name = SafeName(displayName);
                 string path = Path.Combine(_dir, name + (glb ? ".glb" : ".stl"));
-                // One entry per name, whichever format it had before.
-                File.Delete(Path.Combine(_dir, name + ".stl"));
-                File.Delete(Path.Combine(_dir, name + ".glb"));
+                // The unit and tip stay for a new export of the same format, not for the other one.
+                string other = Path.Combine(_dir, name + (glb ? ".stl" : ".glb"));
+                File.Delete(other);
+                File.Delete(other + ViewEnding);
+                File.Delete(path);
                 File.Move(IncomingPath, path);
                 Touch(path);
                 Trim();
@@ -138,9 +142,37 @@ namespace DiyVr.Models
                 string own = Path.Combine(_dir, Path.GetFileName(path ?? string.Empty));
                 if (!File.Exists(own)) return false;
                 File.Delete(own);
+                File.Delete(own + ViewEnding);
                 return true;
             }
             catch (Exception) { return false; }
+        }
+
+        /// <summary>Remembers how this model was last looked at. The scale is not kept: it always starts at 1:1.</summary>
+        public void SaveView(string path, StlUnit unit, int tipSteps)
+        {
+            try
+            {
+                if (File.Exists(path)) File.WriteAllText(path + ViewEnding, (int)unit + " " + tipSteps);
+            }
+            catch (Exception) { /* it opens with the defaults next time */ }
+        }
+
+        /// <summary>Millimetres and no tip when nothing (or nonsense) was saved.</summary>
+        public void LoadView(string path, out StlUnit unit, out int tipSteps)
+        {
+            unit = StlUnit.Millimetre;
+            tipSteps = 0;
+            try
+            {
+                if (!File.Exists(path + ViewEnding)) return;
+                string[] parts = File.ReadAllText(path + ViewEnding).Split(' ');
+                int u, t;
+                if (parts.Length != 2 || !int.TryParse(parts[0], out u) || !int.TryParse(parts[1], out t)) return;
+                if (u >= 0 && u <= (int)StlUnit.Metre) unit = (StlUnit)u;
+                if (t >= 0 && t < 4) tipSteps = t;
+            }
+            catch (Exception) { }
         }
 
         private void Trim()

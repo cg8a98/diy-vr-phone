@@ -42,6 +42,7 @@ namespace DiyVr.Models
         public Func<bool> Blocked = () => PcVr.PcVrMode.IsOn || global::DiyVr.BigScreen.BigScreen.IsOn ||
                                           Movies.Cinema.SessionActive || PcPicture.Shown;
         public IDeferAgent DeferAgent;
+        public Func<byte[], Task<LoadedModel>> BuildGlb;
 
         private ModelStore _store;
         private IModelPicker _picker;
@@ -50,7 +51,7 @@ namespace DiyVr.Models
         private bool _seeThrough, _picking, _showLibrary = true, _destroyed;
         private Task<Read> _read;
         private Task<LoadedModel> _build;
-        private string _loadingName, _name, _message = string.Empty;
+        private string _loadingName, _loadingPath, _name, _path, _message = string.Empty;
         private GameObject _ruler;
         private TextMesh _scaleTag;
         private readonly List<UnityEngine.Object> _rulerOwned = new List<UnityEngine.Object>();
@@ -265,6 +266,7 @@ namespace DiyVr.Models
             if (entry == null || Loading) return;
             Unload(); // free the old one first: two big parts at once may not fit
             _loadingName = entry.Name;
+            _loadingPath = entry.Path;
             _message = "Loading...";
             BusyRegistry.Set(BusyKey, true);
             _store.Touch(entry.Path);
@@ -295,7 +297,7 @@ namespace DiyVr.Models
                 _read = null;
                 if (read.Error != null) Finish(new LoadedModel { Error = read.Error });
                 else if (read.Stl != null) Finish(ModelScene.BuildStl(read.Stl));
-                else _build = ModelScene.BuildGlbAsync(read.Glb, DeferAgent);
+                else _build = BuildGlb != null ? BuildGlb(read.Glb) : ModelScene.BuildGlbAsync(read.Glb, DeferAgent);
             }
             if (_build != null && _build.IsCompleted)
             {
@@ -323,9 +325,14 @@ namespace DiyVr.Models
                 model.Content.transform.SetParent(Root, false);
                 ModelLook.Apply(model.Material, _colour, _seeThrough);
                 _showLibrary = false;
-                Unit = (int)StlUnit.Millimetre;
+                _path = _loadingPath;
+                StlUnit unit;
+                int tip;
+                _store.LoadView(_path, out unit, out tip);
+                Unit = (int)unit;
+                TipSteps = tip;
                 Root.gameObject.SetActive(!Hidden);
-                ResetPose();
+                PlaceInFront();
                 PlacePanels();
             }
             Refresh();
@@ -394,20 +401,28 @@ namespace DiyVr.Models
             if (_scaleTag != null) _scaleTag.transform.localPosition = new Vector3(0f, size.y + 0.03f, 0f);
         }
 
-        private void SetUnit(int unit) { if (Model == null || Model.IsGlb) return; Unit = unit; Apply(); }
+        private void SetUnit(int unit) { if (Model == null || Model.IsGlb) return; Unit = unit; SaveView(); Apply(); }
 
         private void SetRatio(int ratio) { Ratio = ratio; Apply(); }
 
-        private void Tip() { TipSteps = (TipSteps + 1) % 4; Apply(); }
+        private void Tip() { TipSteps = (TipSteps + 1) % 4; SaveView(); Apply(); }
 
         private void Turn(int direction) { Root.Rotate(0f, direction * ModelPose.TurnDegrees, 0f, Space.World); }
 
-        /// <summary>1:1, upright and in front of you again. The unit stays.</summary>
+        private void SaveView() { _store.SaveView(_path, (StlUnit)Unit, TipSteps); }
+
+        /// <summary>1:1, standing as in the file and in front of you again. The unit stays.</summary>
         public void ResetPose()
         {
             if (Model == null) return;
-            StopMoving();
             TipSteps = 0;
+            SaveView();
+            PlaceInFront();
+        }
+
+        private void PlaceInFront()
+        {
+            StopMoving();
             Ratio = ModelUnits.RealSize;
             Vector3 head, forward;
             HeadPose(out head, out forward);
@@ -543,6 +558,13 @@ namespace DiyVr.Models
             forward = head != null ? head.forward : Vector3.forward;
         }
 
+        // A .glb still being built would otherwise keep its meshes for ever. The await comes back on the main thread.
+        private static async void UnloadWhenBuilt(Task<LoadedModel> build)
+        {
+            LoadedModel model = await build;
+            model.Unload();
+        }
+
         private void OnDisable() { StopMoving(); }
 
         private void OnDestroy() { Teardown(); }
@@ -552,6 +574,7 @@ namespace DiyVr.Models
         {
             _destroyed = true;
             _read = null;
+            if (_build != null) UnloadWhenBuilt(_build);
             _build = null;
             BusyRegistry.Set(BusyKey, false);
             Unload();

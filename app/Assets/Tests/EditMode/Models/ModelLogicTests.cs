@@ -37,15 +37,15 @@ namespace DiyVr.Tests.ModelViewing
         }
 
         [Test]
-        public void Tip_StandsUpAPartDrawnWithYUp_AndGltfFacesTheViewer()
+        public void Tip_StandsUpAPartSavedWithZUp_AndGltfFacesTheViewer()
         {
             Quaternion tip = ModelPose.Orientation(1, false);
-            // A SolidWorks part (Y up) arrives lying on its back: its up is Unity's forward, its front is Unity's up.
-            Near(Vector3.up, tip * Vector3.forward);
-            Near(Vector3.back, tip * Vector3.up);
+            // A Z-up part (its front is -Y) arrives with its up towards the viewer and its front underneath.
+            Near(Vector3.up, tip * StlParser.ToUnity(0, 0, 1));
+            Near(Vector3.back, tip * StlParser.ToUnity(0, -1, 0));
             Near(Vector3.forward, ModelPose.Orientation(4, false) * Vector3.forward);
             Near(Vector3.back, ModelPose.Orientation(0, true) * Vector3.forward);
-            Near(new Vector3(10, 20, 30), ModelPose.RotatedSize(new Vector3(10, 30, 20), tip));
+            Near(new Vector3(10, 30, 20), ModelPose.RotatedSize(new Vector3(10, 20, 30), tip));
         }
 
         [Test]
@@ -115,6 +115,41 @@ namespace DiyVr.Tests.ModelViewing
             Assert.IsTrue(store.Delete(list[9].Path));
             Assert.AreEqual(ModelStore.Keep - 1, store.List().FindAll(e => e.Name != "part2").Count);
             Assert.IsFalse(store.Delete(Path.Combine(_dir, "..", "something")));
+        }
+
+        [Test]
+        public void Store_SideFile_GoesWithItsModel()
+        {
+            var time = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var store = new ModelStore(_dir, () => time = time.AddMinutes(1));
+            byte[] stl = TestShapes.Binary(TestShapes.Corner);
+            StlUnit unit;
+            int tip;
+            ModelEntry a = Import(store, "a.stl", stl);
+            store.SaveView(a.Path, StlUnit.Inch, 3);
+            Import(store, "a.stl", stl);
+            store.LoadView(a.Path, out unit, out tip);
+            Assert.AreEqual(StlUnit.Inch, unit, "a new export of the same part keeps it");
+            Assert.AreEqual(3, tip);
+
+            Import(store, "a.glb", TestShapes.Glb());
+            Assert.IsFalse(File.Exists(a.Path + ModelStore.ViewEnding), "other format");
+
+            ModelEntry b = Import(store, "b.stl", stl);
+            store.SaveView(b.Path, StlUnit.Metre, 1);
+            Assert.IsTrue(store.Delete(b.Path));
+            Assert.IsFalse(File.Exists(b.Path + ModelStore.ViewEnding), "deleted");
+
+            ModelEntry c = Import(store, "c.stl", stl);
+            store.SaveView(c.Path, StlUnit.Metre, 1);
+            for (int i = 0; i < ModelStore.Keep; i++) Import(store, "new" + i, stl);
+            Assert.IsFalse(File.Exists(c.Path), "trimmed");
+            Assert.IsFalse(File.Exists(c.Path + ModelStore.ViewEnding), "trimmed with it");
+
+            File.WriteAllText(store.List()[0].Path + ModelStore.ViewEnding, "nonsense");
+            store.LoadView(store.List()[0].Path, out unit, out tip);
+            Assert.AreEqual(StlUnit.Millimetre, unit);
+            Assert.AreEqual(0, tip);
         }
 
         [Test]

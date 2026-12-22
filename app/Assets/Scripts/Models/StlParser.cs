@@ -32,8 +32,9 @@ namespace DiyVr.Models
     }
 
     /// <summary>
-    /// Reads binary and text STL. STL is right-handed with Z up; Unity is left-handed with Y up. Swapping Y and Z turns
-    /// one into the other without mirroring the part, and reverses the winding, so two corners are swapped too. Pure.
+    /// Reads binary and text STL. The file is right-handed and, as SolidWorks writes it, has Y up with the front seen
+    /// from +Z; Unity is left-handed and looks along +Z. Turning Z round converts one into the other without mirroring
+    /// the part, and reverses the winding, so two corners are swapped too. Pure.
     /// </summary>
     public static class StlParser
     {
@@ -41,8 +42,8 @@ namespace DiyVr.Models
         private const float MaxCoordinate = 1e7f;
         private const string Damaged = "The STL file is cut short or damaged.";
 
-        /// <summary>STL point (x right, y away, z up) to Unity (x right, y up, z away).</summary>
-        public static Vector3 ToUnity(float x, float y, float z) { return new Vector3(x, z, y); }
+        /// <summary>STL point (x right, y up, z towards the viewer) to Unity (x right, y up, z away).</summary>
+        public static Vector3 ToUnity(float x, float y, float z) { return new Vector3(x, y, -z); }
 
         /// <summary>True when the start of a file reads like a text STL (binary headers may also say "solid").</summary>
         public static bool LooksAscii(byte[] data, int length)
@@ -193,7 +194,7 @@ namespace DiyVr.Models
             double cross = nx * nx + ny * ny + nz * nz;
             if (!(cross > 1e-12 * (ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz))) return false;
             vertices.Add(ToUnity(a.x, a.y, a.z));
-            vertices.Add(ToUnity(c.x, c.y, c.z)); // swapped: the axis swap turned the triangle round
+            vertices.Add(ToUnity(c.x, c.y, c.z)); // swapped: turning Z round also turned the triangle round
             vertices.Add(ToUnity(b.x, b.y, b.z));
             return true;
         }
