@@ -11,3 +11,6 @@ javac -encoding UTF-8 -d "$out" \
     scripts/java-tests/SafeTaskCheck.java scripts/java-tests/ShellTests.java
 java -cp "$out" com.diyvr.appwindows.shell.ShellTests
 java -cp "$out" com.diyvr.appwindows.shell.PadReportChecks
+javac -encoding UTF-8 -d "$out" app/Assets/Plugins/Android/ModelPicker.androidlib/java/com/diyvr/modelpicker/BoundedCopy.java \
+    scripts/java-tests/BoundedCopyCheck.java
+java -cp "$out" com.diyvr.modelpicker.BoundedCopyCheck

@@ -41,6 +41,7 @@ namespace DiyVr.Tests.InputAudit
             { "Updater/UpdatePrompt.cs", new Reader("Answerable(", "A/B only when nothing else could want them") },
             { "Power/PowerController.cs", new Reader("WakeGate", "holds the controller while dimmed, so the waking press does nothing else") },
             { "Eyes/App/EyeService.cs", new Reader("ControllerModal.Take", "dot screen only: owns the controller, B cancels") },
+            { "Models/ModelViewer.cs", new Reader("ControllerModal.IsOwnedByOther", "A only held on its Move button; takes the sticks while moving") },
         };
 
         private static readonly Dictionary<string, Reader> Pinch = new Dictionary<string, Reader>
@@ -54,6 +55,7 @@ namespace DiyVr.Tests.InputAudit
             { "Room/Accuracy/AccuracyController.cs", new Reader("ShortPinch", "short pinch only; not while owned, menu or UI") },
             { "Experiments/PlaceObjects/PlaceObjectsController.cs", new Reader("ShortPinch", "short pinch only; not while owned, menu, accuracy or UI") },
             { "Experiments/FiveButton/FiveButtonTest.cs", new Reader("PinchScorer", "not while owned or menu; a held miss is the menu's") },
+            { "Models/ModelViewer.cs", new Reader("Part.Move.Gaze", "held on its Move button only, not while the menu is open") },
         };
 
         private static List<KeyValuePair<string, string>> Sources()

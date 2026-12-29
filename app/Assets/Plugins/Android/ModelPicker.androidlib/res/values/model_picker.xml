@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_picker_title">Choose a 3D model (.stl or .glb)</string>
+</resources>

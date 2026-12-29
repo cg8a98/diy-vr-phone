@@ -1,0 +1,29 @@
+{
+    "name": "DiyVr.Models",
+    "rootNamespace": "DiyVr.Models",
+    "references": [
+        "DiyVr.Runtime",
+        "DiyVr.Ui",
+        "DiyVr.Interaction",
+        "DiyVr.Home.Registry",
+        "DiyVr.Power.Shared",
+        "DiyVr.PcVr",
+        "DiyVr.BigScreen",
+        "DiyVr.Movies",
+        "DiyVr.Movies.Player",
+        "DiyVr.Movies.Screen",
+        "glTFast",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

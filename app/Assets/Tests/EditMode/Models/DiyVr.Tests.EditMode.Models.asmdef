@@ -1,0 +1,29 @@
+{
+    "name": "DiyVr.Tests.EditMode.Models",
+    "rootNamespace": "DiyVr.Tests",
+    "references": [
+        "DiyVr.Models",
+        "DiyVr.Runtime",
+        "DiyVr.Ui",
+        "DiyVr.Home.Registry",
+        "DiyVr.Power.Shared",
+        "glTFast",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
