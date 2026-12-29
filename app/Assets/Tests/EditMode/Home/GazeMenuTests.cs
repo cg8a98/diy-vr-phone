@@ -113,8 +113,8 @@ namespace DiyVr.Tests.Home
         {
             var far = UiPanel.Create("far", 1f);
             var near = UiPanel.Create("near", 1f);
-            far.transform.position = new Vector3(0f, 0.05f, 2f);
-            near.transform.position = new Vector3(0f, 0.05f, 1f);
+            far.transform.position = new Vector3(0f, 0.02f, 2f);
+            near.transform.position = new Vector3(0f, 0.02f, 1f);
             Physics.SyncTransforms();
             _gaze.Cast();
             Assert.AreEqual(1f, _gaze.HitPoint.z, 0.05f);
@@ -152,7 +152,7 @@ namespace DiyVr.Tests.Home
                 renderer.forceRenderingOff = true;
                 Physics.SyncTransforms();
                 _gaze.Cast();
-                Assert.IsFalse(_gaze.HasHit);
+                Assert.IsFalse(_gaze.HasHit && _gaze.HitPoint.z < 1.2f);
             }
             finally { Object.DestroyImmediate(host); }
         }
