@@ -107,6 +107,7 @@ namespace DiyVr.Stereo.LensTool
         private void Update()
         {
             if (_gestures == null) return;
+            if (HomeMenu.IsOpen) return; // the menu is in front: no taps for the hidden panel
             _gestures.Resize(Screen.width, Screen.height);
             var g = _gestures.Update(ReadTouch());
             if (g == GestureKind.TwoFingerTap)
@@ -150,6 +151,19 @@ namespace DiyVr.Stereo.LensTool
             return f;
         }
 
+        private void LateUpdate() { ShowPanel(); }
+
+        /// <summary>
+        /// The panel is drawn while the tool is open and the home menu is not; <see cref="IsOpen"/> is not touched, so
+        /// the panel comes back when the menu closes. Public for EditMode tests.
+        /// </summary>
+        public void ShowPanel()
+        {
+            if (_panel == null) return;
+            bool shown = _open && !HomeMenu.IsOpen;
+            if (_panel.activeSelf != shown) _panel.SetActive(shown);
+        }
+
         // ---------- public API ----------
 
         public void Open()
@@ -158,7 +172,7 @@ namespace DiyVr.Stereo.LensTool
             _open = true;
             GestureArbiter.Shared.LensToolOpen = true;
             EnsurePanel();
-            _panel.SetActive(true);
+            _panel.SetActive(!HomeMenu.IsOpen);
             RefreshNames();
             UpdateText();
         }

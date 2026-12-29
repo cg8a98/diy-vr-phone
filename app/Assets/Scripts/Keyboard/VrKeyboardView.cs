@@ -48,6 +48,7 @@ namespace DiyVr.Keyboard
 
             var size = new Vector2(KeyboardGeometry.Width, KeyboardGeometry.Height);
             Quad("Background", transform, size, Vector3.zero, _panel);
+            gameObject.AddComponent<DiyVr.Interaction.GazeUi>();
             var box = gameObject.AddComponent<BoxCollider>(); // nothing behind the keyboard can be targeted through it
             box.size = new Vector3(size.x, size.y, UiTheme.ColliderDepth * 0.5f);
 

@@ -79,6 +79,12 @@ namespace DiyVr.Tracking
             if (handler != null) handler(tracking);
         }
 
+        /// <summary>The AR camera's off-screen target. A camera target needs a depth buffer, or URP complains every frame.</summary>
+        public static RenderTexture CreatePoseTarget()
+        {
+            return new RenderTexture(16, 16, 16) { name = "ArPoseDummyRT" };
+        }
+
         private void BuildArObjects()
         {
             // Inactive while assembling so components see their final settings in OnEnable.
@@ -102,7 +108,7 @@ namespace DiyVr.Tracking
             _arCamera.nearClipPlane = 0.1f;
             _arCamera.farClipPlane = 10f;
             // Renders nothing, and into a 16x16 texture so nothing can reach the screen.
-            _arDummyRt = new RenderTexture(16, 16, 0) { name = "ArPoseDummyRT" };
+            _arDummyRt = CreatePoseTarget();
             _arCamera.targetTexture = _arDummyRt;
 
             _cameraManager = camGo.AddComponent<ARCameraManager>();
@@ -163,7 +169,8 @@ namespace DiyVr.Tracking
         {
             if (_configDone || _cameraManager == null || Time.unscaledTime < _nextConfigTry) return;
             _nextConfigTry = Time.unscaledTime + 0.5f;
-            if (_cameraManager.subsystem == null) return;
+            // Never ask ARCore natively before (or without) a started session.
+            if (_cameraManager.subsystem == null || ARSession.state < ARSessionState.SessionInitializing) return;
             NativeArray<XRCameraConfiguration> configs = default(NativeArray<XRCameraConfiguration>);
             try
             {

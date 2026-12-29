@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -92,10 +93,7 @@ namespace DiyVr.Movies
             _naturalLine = SubtitleFontSize * _subtitle.characterSize * 0.1f; // estimate; measured on first use
             textGo.transform.localPosition = new Vector3(0f, 0f, -0.005f); // just in front of the backing
 
-            var back = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            back.name = "SubtitleBack";
-            var collider = back.GetComponent<Collider>();
-            if (collider != null) DestroyObject(collider);
+            var back = SimpleMesh.Create(PrimitiveType.Quad, "SubtitleBack");
             back.transform.SetParent(_subtitleRoot, false);
             _subtitleBack = back.transform;
             var shader = Shader.Find("Sprites/Default");

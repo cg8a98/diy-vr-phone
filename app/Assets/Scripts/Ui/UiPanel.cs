@@ -45,6 +45,8 @@ namespace DiyVr.Ui
             p._background = UiVisuals.MakeQuad("Background", go.transform, new Vector2(width, 0.1f), Vector3.zero, UiTheme.PanelColor);
             p._collider = go.AddComponent<BoxCollider>(); // blocks the gaze ray so nothing behind the panel can be targeted through it
             p.Resize(UiTheme.Padding * 2f);
+            go.AddComponent<DiyVr.Interaction.GazeUi>(); // wins the gaze ray over things in front of the panel
+            DiyVr.Core.UiOnScreen.Register(go);
             UiInput.EnsureExists();
             return p;
         }

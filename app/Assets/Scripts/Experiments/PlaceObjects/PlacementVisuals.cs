@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using UnityEngine;
 
 namespace DiyVr.Experiments.PlaceObjects
@@ -15,8 +16,7 @@ namespace DiyVr.Experiments.PlaceObjects
         /// <summary>A flat disc whose local up is its axis. The caller places and tilts it.</summary>
         public static GameObject CreatePreview()
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "PlacePreview";
+            var go = SimpleMesh.Create(PrimitiveType.Cylinder, "PlacePreview");
             Prepare(go, PreviewColor);
             // Unity's cylinder is 2 units tall and 1 wide at scale 1, so y scale is half the thickness.
             go.transform.localScale = new Vector3(PreviewDiameter, PreviewThickness * 0.5f, PreviewDiameter);
@@ -26,8 +26,7 @@ namespace DiyVr.Experiments.PlaceObjects
         /// <summary>An unlit 8 cm cube with its pivot at the centre.</summary>
         public static GameObject CreateCube()
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "PlacedCube";
+            var go = SimpleMesh.Create(PrimitiveType.Cube, "PlacedCube");
             Prepare(go, CubeColor);
             go.transform.localScale = Vector3.one * PlacementMath.CubeSize;
             return go;
@@ -36,8 +35,6 @@ namespace DiyVr.Experiments.PlaceObjects
         private static void Prepare(GameObject go, Color colour)
         {
             go.layer = 0; // the eye cameras only skip layers 29-31
-            var col = go.GetComponent<Collider>();
-            if (col != null) DestroyObject(col); // never in the way of the gaze ray
             var mr = go.GetComponent<MeshRenderer>();
             // One material per colour for all cubes: a new one per cube stayed in memory after the cube was cleared.
             Material mat = colour == PreviewColor ? _previewMaterial : _cubeMaterial;

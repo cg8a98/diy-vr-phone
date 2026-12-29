@@ -3,6 +3,7 @@
     "rootNamespace": "DiyVr.Diagnostics",
     "references": [
         "DiyVr.Runtime",
+        "DiyVr.Home.Registry",
         "DiyVr.Tracking",
         "DiyVr.Hands.Core",
         "Unity.XR.ARFoundation",

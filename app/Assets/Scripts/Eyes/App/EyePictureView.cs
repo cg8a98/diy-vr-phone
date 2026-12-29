@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using System;
 using UnityEngine;
 
@@ -21,9 +22,7 @@ namespace DiyVr.Eyes.App
 
         public EyePictureView(Transform parent, Vector3 localPosition, float width, float height)
         {
-            quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = "Eye picture";
-            EyeDots.Destroy(quad.GetComponent<Collider>());
+            quad = SimpleMesh.Create(PrimitiveType.Quad, "Eye picture");
             quad.transform.SetParent(parent, false);
             quad.transform.localPosition = localPosition;
             quad.transform.localScale = new Vector3(width, height, 1);

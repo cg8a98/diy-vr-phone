@@ -172,5 +172,17 @@ namespace DiyVr.Tests
             Assert.That(Step(new GamepadButtons { Start = true, A = true }, false),
                 Is.EquivalentTo(new[] { GamepadAction.ToggleMenu, GamepadAction.PlaceCube }));
         }
+
+        [Test]
+        public void WhileTheHomeMenuIsOpen_TheLensToolGetsNothing() // 1.26
+        {
+            var all = new GamepadButtons { Y = true, Start = true, X = true, DpadUp = true, DpadLeft = true, LeftShoulder = true };
+            GamepadButtons closed = GamepadControls.MaskLensTool(all, false);
+            Assert.IsFalse(closed.Y);
+            Assert.IsTrue(closed.DpadUp && closed.Start && closed.X);
+            GamepadButtons open = GamepadControls.MaskLensTool(all, true);
+            Assert.IsFalse(open.Y || open.DpadUp || open.DpadLeft || open.LeftShoulder);
+            Assert.IsTrue(open.Start && open.X);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using DiyVr.Ui;
 using UnityEngine;
 
@@ -29,9 +30,7 @@ namespace DiyVr.Power
             _panel.AddSpace(BarHeight + UiTheme.Gap);
 
             _bar = new Texture2D(SessionStats.Capacity, BarRows, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = "Heat bar";
-            Destroy(quad.GetComponent<Collider>());
+            var quad = SimpleMesh.Create(PrimitiveType.Quad, "Heat bar");
             quad.transform.SetParent(_panel.transform, false);
             quad.transform.localScale = new Vector3(_panel.Width - UiTheme.Padding * 2f, BarHeight, 1f);
             quad.transform.localPosition = new Vector3(0f, -(_panel.Height - UiTheme.Padding - UiTheme.Gap - BarHeight * 0.5f), -0.003f);

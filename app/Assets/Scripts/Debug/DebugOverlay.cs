@@ -1,6 +1,7 @@
 using System.Text;
 using DiyVr.Core;
 using DiyVr.Hands;
+using DiyVr.Home;
 using DiyVr.Stereo;
 using DiyVr.Tracking;
 using UnityEngine;
@@ -226,9 +227,13 @@ namespace DiyVr.Diagnostics
         {
             if (Visible) EnsurePanel();
             if (_panel == null) return;
-            if (_panel.activeSelf != Visible) _panel.SetActive(Visible);
-            if (Visible && !ReferenceEquals(_shownText, _text)) { _shownText = _text; _label.text = _text; }
+            bool shown = PanelShown(Visible, HomeMenu.IsOpen);
+            if (_panel.activeSelf != shown) _panel.SetActive(shown);
+            if (shown && !ReferenceEquals(_shownText, _text)) { _shownText = _text; _label.text = _text; }
         }
+
+        /// <summary>The text is out of the way while the home menu is open; <see cref="Visible"/> is not touched.</summary>
+        public static bool PanelShown(bool visible, bool menuOpen) { return visible && !menuOpen; }
 
         private void OnDestroy()
         {

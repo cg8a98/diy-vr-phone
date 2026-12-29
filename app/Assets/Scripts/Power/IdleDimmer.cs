@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using UnityEngine;
 
 namespace DiyVr.Power
@@ -21,9 +22,7 @@ namespace DiyVr.Power
         {
             var shader = Shader.Find("Sprites/Default");
             if (shader == null) return;
-            _quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            _quad.name = "Idle dim";
-            Destroy(_quad.GetComponent<Collider>());
+            _quad = SimpleMesh.Create(PrimitiveType.Quad, "Idle dim");
             _quad.transform.SetParent(head, false);
             _quad.transform.localPosition = new Vector3(0f, 0f, 0.3f);
             _quad.transform.localScale = new Vector3(3f, 3f, 1f);

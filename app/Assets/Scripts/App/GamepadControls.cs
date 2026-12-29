@@ -65,6 +65,7 @@ namespace DiyVr.App
             bool prompt = UpdatePrompt.IsOpen || modal || HomeMenu.IsOpen || UiInput.GazeOnUi
                           || global::DiyVr.Core.ActionClaim.Claimed;
             if (prompt) { b.A = false; b.B = false; }
+            if (HomeMenu.IsOpen) b = MaskLensTool(b, lens != null && lens.IsOpen);
             // Closing the prompt, the menu, align mode... must not turn a button that is still down into a new press.
             b = Latch(raw, b, ref _latched);
 
@@ -83,6 +84,17 @@ namespace DiyVr.App
             var masked = default(GamepadButtons);
             if (!global::DiyVr.Core.ControllerModal.BlocksHomeMenu) masked.Start = b.Start;
             return masked;
+        }
+
+        /// <summary>
+        /// While the home menu is open: Y does not open the lens tool, and a lens tool that is open (and hidden
+        /// behind the menu) gets no D-pad or shoulder presses, so nothing changes that cannot be seen.
+        /// </summary>
+        public static GamepadButtons MaskLensTool(GamepadButtons b, bool lensOpen)
+        {
+            b.Y = false;
+            if (lensOpen) b.DpadUp = b.DpadDown = b.DpadLeft = b.DpadRight = b.LeftShoulder = b.RightShoulder = false;
+            return b;
         }
 
         /// <summary>

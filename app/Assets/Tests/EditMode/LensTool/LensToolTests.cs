@@ -429,6 +429,43 @@ namespace DiyVr.Tests
         private const string Dir = "/profiles";
 
         [Test]
+        public void ThePanelGivesWayToTheHomeMenu_AndComesBack() // 1.26
+        {
+            var go = new GameObject("rig");
+            GameObject panel = null;
+            try
+            {
+                var rig = go.AddComponent<StereoRig>();
+                var tool = go.AddComponent<LensToolController>();
+                tool.rig = rig;
+                tool.Load(new LensProfileStore(new MemoryFileStore(), Dir));
+                tool.Open();
+                panel = GameObject.Find("LensToolPanel");
+                Assert.IsNotNull(panel);
+
+                HomeMenu.IsOpen = true;
+                tool.ShowPanel();
+                Assert.IsFalse(panel.activeSelf);
+                Assert.IsTrue(tool.IsOpen, "still open, only out of sight");
+                HomeMenu.IsOpen = false;
+                tool.ShowPanel();
+                Assert.IsTrue(panel.activeSelf);
+
+                tool.Close();
+                HomeMenu.IsOpen = true;
+                tool.Open();
+                Assert.IsFalse(panel.activeSelf, "does not come up in front of the menu");
+            }
+            finally
+            {
+                HomeMenu.IsOpen = false;
+                DiyVr.Core.GestureArbiter.Shared.LensToolOpen = false;
+                if (panel != null) Object.DestroyImmediate(panel);
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void Tile_SwitchesTheRigLive_SavesTheChoice_AndRestoresHandTunedNumbers()
         {
             var fs = new MemoryFileStore();

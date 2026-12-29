@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using UnityEngine;
 
 namespace DiyVr.Stereo
@@ -19,6 +20,7 @@ namespace DiyVr.Stereo
 
         private GameObject _grid;
         private GameObject _cube;
+        private Renderer _cubeRenderer;
         private bool _gridVisible = true;
 
         private void Start()
@@ -31,6 +33,21 @@ namespace DiyVr.Stereo
             var shader = unlitShader != null ? unlitShader : Shader.Find("DiyVr/StereoUnlit");
             BuildGrid(shader);
             BuildCube(shader);
+        }
+
+        private void Update() { HideCubeWhileUi(); }
+
+        /// <summary>
+        /// The cube stands 1 m ahead, in front of the 2 m UI panels, so it is kept out of sight while any panel is
+        /// shown. Uses forceRenderingOff, which nothing else touches: Home space's own hiding (renderer and collider
+        /// enabled) stays as it was, in any order. The gaze skips it too (GazeRay). Public for EditMode tests.
+        /// </summary>
+        public void HideCubeWhileUi()
+        {
+            if (_cube == null) return;
+            if (_cubeRenderer == null) _cubeRenderer = _cube.GetComponent<Renderer>();
+            bool hide = UiOnScreen.Any;
+            if (_cubeRenderer.forceRenderingOff != hide) _cubeRenderer.forceRenderingOff = hide;
         }
 
         /// <summary>
@@ -65,9 +82,7 @@ namespace DiyVr.Stereo
 
         private void BuildGrid(Shader shader)
         {
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = "DistortionGrid";
-            DestroyCollider(quad);
+            var quad = SimpleMesh.Create(PrimitiveType.Quad, "DistortionGrid");
             quad.transform.SetParent(head, false);
             quad.transform.localPosition = new Vector3(0f, 0f, gridDistance);
             quad.transform.localScale = new Vector3(gridHeight * 2f, gridHeight, 1f);
@@ -100,9 +115,7 @@ namespace DiyVr.Stereo
         /// </summary>
         public static GameObject CreateCube(Shader shader, Transform head, float distance, float size)
         {
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            cube.name = "TestCube";
-            DestroyCollider(cube);
+            var cube = SimpleMesh.Create(PrimitiveType.Cube, "TestCube");
             Vector3 pos = head != null ? head.position : Vector3.zero;
             Quaternion rot = head != null ? head.rotation : Quaternion.identity;
             cube.transform.SetParent(null, false);
@@ -115,13 +128,6 @@ namespace DiyVr.Stereo
                 cube.GetComponent<MeshRenderer>().sharedMaterial = mat;
             }
             return cube;
-        }
-
-        private static void DestroyCollider(GameObject go)
-        {
-            var c = go.GetComponent<Collider>();
-            if (c == null) return;
-            if (Application.isPlaying) Destroy(c); else DestroyImmediate(c);
         }
 
         /// <summary>White lines on dark blue every <c>cells</c> pixels' worth; centre lines red; border green.</summary>

@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -68,14 +69,12 @@ namespace DiyVr.Room
 
         private static void Cube(Transform parent, string name, Vector3 localPosition, Vector3 scale, Color color, List<Material> owned)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
+            var go = SimpleMesh.Create(PrimitiveType.Cube, name);
             go.layer = 0;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPosition;
             go.transform.localScale = scale;
             // Display only: no collider, so gaze and physics ignore it.
-            RoomMarkers.DestroyNow(go.GetComponent<Collider>());
 
             var mr = go.GetComponent<MeshRenderer>();
             var mat = new Material(UnlitShader()) { name = "RoomFrame " + name, color = color };
