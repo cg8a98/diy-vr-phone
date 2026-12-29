@@ -231,7 +231,7 @@ namespace DiyVr.Eyes.App
             if (Run != null) { processor.TestLook(Run.Yaw, Run.Pitch); return; }
             if (!pointerWanted || head == null) { processor.TestScript(); return; }
             float yaw = 0, pitch = 0;
-            if (Physics.Raycast(head.position, head.forward, out var hit, 20f, ~0, QueryTriggerInteraction.Ignore))
+            if (GazeRay.Cast(head.position, head.forward, 20f, ~0, out var hit))
             {
                 var target = hit.collider.GetComponentInParent<Gazeable>();
                 if (target != null)
@@ -246,7 +246,7 @@ namespace DiyVr.Eyes.App
 
         object Probe(Vector3 direction)
         {
-            if (head == null || !Physics.Raycast(head.position, direction, out var hit, 20f, ~0, QueryTriggerInteraction.Ignore))
+            if (head == null || !GazeRay.Cast(head.position, direction, 20f, ~0, out var hit))
                 return null;
             var target = hit.collider.GetComponentInParent<Gazeable>();
             return target != null && target.isActiveAndEnabled ? target : null;

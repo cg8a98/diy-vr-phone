@@ -271,7 +271,7 @@ namespace DiyVr.Hands
         private void OnCameraFrame(ARCameraFrameEventArgs e)
         {
             if (!_ready) return;
-            if (!_modesRead) ReadCameraModes();
+            if (!_modesRead && ARSession.state >= ARSessionState.SessionInitializing) ReadCameraModes();
             double stamp = e.timestampNs.HasValue ? e.timestampNs.Value * 1e-9 : 0.0;
             double exposure = e.exposureDuration.HasValue ? e.exposureDuration.Value : -1.0;
             _camProbe.OnCameraFrame(stamp, HandClock.Now(), exposure);
@@ -309,7 +309,8 @@ namespace DiyVr.Hands
 
         private void TryStartFrame()
         {
-            if (_paused || _camera == null || !_limiter.IsReady(Time.unscaledTimeAsDouble))
+            if (_paused || _camera == null || ARSession.state < ARSessionState.SessionInitializing
+                || !_limiter.IsReady(Time.unscaledTimeAsDouble))
                 return;
             if (!_camera.TryAcquireLatestCpuImage(out XRCpuImage image))
                 return;

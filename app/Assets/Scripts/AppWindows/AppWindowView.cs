@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using DiyVr.Interaction;
 using DiyVr.Keyboard;
 using DiyVr.Ui;
@@ -51,8 +52,9 @@ namespace DiyVr.AppWindows
 
         private void Build(string title)
         {
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad); // faces -Z, towards the viewer
-            quad.name = "Picture";
+            gameObject.AddComponent<GazeUi>(); // a window is UI: nearest wins between windows and panels
+            var quad = SimpleMesh.Create(PrimitiveType.Quad, "Picture"); // faces -Z, towards the viewer
+            quad.AddComponent<MeshCollider>().sharedMesh = quad.GetComponent<MeshFilter>().sharedMesh;
             quad.transform.SetParent(transform, false);
             Quad = quad.transform;
             Shader shader = Shader.Find("DiyVr/StereoUnlit");

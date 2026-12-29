@@ -75,6 +75,7 @@ namespace DiyVr.Ui
             _collider.size = new Vector3(size.x, size.y, UiTheme.ColliderDepth);
             _collider.center = new Vector3(0f, 0f, UiTheme.FaceZ);
 
+            gameObject.AddComponent<GazeUi>();
             Gaze = gameObject.AddComponent<Gazeable>();
             Gaze.highlight = false; // this class draws its own feedback (the Gazeable tint would also tint the text)
             Gaze.GazeEntered += OnGazeEntered;

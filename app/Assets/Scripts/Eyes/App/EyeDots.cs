@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using DiyVr.Ui;
 using UnityEngine;
 
@@ -51,9 +52,7 @@ namespace DiyVr.Eyes.App
 
         static Transform Quad(string name, Transform parent, float size, Material material)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            go.name = name;
-            Destroy(go.GetComponent<Collider>());
+            var go = SimpleMesh.Create(PrimitiveType.Quad, name);
             go.transform.SetParent(parent, false);
             go.transform.localScale = new Vector3(size, size, 1);
             go.GetComponent<MeshRenderer>().sharedMaterial = material;

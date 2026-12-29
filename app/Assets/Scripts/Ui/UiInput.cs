@@ -66,36 +66,43 @@ namespace DiyVr.Ui
             Lookup(now);
             FeedHands(now);
 
+            var pad = ControllerModal.IsOpen ? null : Gamepad.current;
+            bool select = pad != null && pad.buttonSouth.wasPressedThisFrame;
+            float stick = pad == null ? 0f : Mathf.Clamp(pad.leftStick.ReadValue().y + pad.rightStick.ReadValue().y, -1f, 1f);
+            Apply(select, stick, _feed.Started, _feed.Pinching, _feed.Ended);
+        }
+
+        /// <summary>
+        /// One frame of input on whatever the gaze is on. Update feeds it from the controller and the hands; an EditMode
+        /// test feeds it from a pretend controller and pinch.
+        /// </summary>
+        public void Apply(bool selectPressed, float stick, bool pinchStarted, bool pinching, bool pinchEnded)
+        {
+            if (_gaze == null) Lookup(Time.unscaledTime);
+
             UiElement element = null;
             if (_gaze != null && _gaze.isActiveAndEnabled && _gaze.CurrentTarget != null)
                 element = _gaze.CurrentTarget.GetComponent<UiElement>();
             _gazeOnUi = element != null;
 
             Vector3 hit = _gaze != null ? _gaze.HitPoint : Vector3.zero;
-            bool padOwned = ControllerModal.IsOpen;
-            var pad = padOwned ? null : Gamepad.current;
-
-            if (pad != null)
+            if (selectPressed && element != null) element.Activate(hit);
+            if (Mathf.Abs(stick) > StickDeadzone)
             {
-                if (pad.buttonSouth.wasPressedThisFrame && element != null) element.Activate(hit);
-                float stick = Mathf.Clamp(pad.leftStick.ReadValue().y + pad.rightStick.ReadValue().y, -1f, 1f);
-                if (Mathf.Abs(stick) > StickDeadzone)
-                {
-                    UiList list = element != null ? element.List : null;
-                    if (list == null) list = FirstOpenList();
-                    // Stick up = towards the top of the list = a smaller offset.
-                    if (list != null) list.ScrollBy(-stick * ScrollRowsPerSecond * Time.unscaledDeltaTime);
-                }
+                UiList list = element != null ? element.List : null;
+                if (list == null) list = FirstOpenList();
+                // Stick up = towards the top of the list = a smaller offset.
+                if (list != null) list.ScrollBy(-stick * ScrollRowsPerSecond * Time.unscaledDeltaTime);
             }
 
-            UpdatePinch(element, hit);
+            UpdatePinch(element, hit, pinchStarted, pinching, pinchEnded);
         }
 
-        private void UpdatePinch(UiElement element, Vector3 hit)
+        private void UpdatePinch(UiElement element, Vector3 hit, bool started, bool pinching, bool ended)
         {
             float y = HandHeight(element);
-            if (_feed.Started) _press.Begin(element, y);
-            if (_feed.Pinching && _press.IsPressing)
+            if (started) _press.Begin(element, y);
+            if (pinching && _press.IsPressing)
             {
                 float d = _press.Move(y);
                 if (d != 0f && _press.Pressed != null)
@@ -105,7 +112,7 @@ namespace DiyVr.Ui
                     else if (p.CanDrag) p.Drag(hit, d);
                 }
             }
-            if (_feed.Ended)
+            if (ended)
             {
                 UiElement clicked = _press.End(element);
                 if (clicked != null) clicked.Activate(hit);

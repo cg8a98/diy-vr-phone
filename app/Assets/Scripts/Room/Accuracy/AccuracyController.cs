@@ -350,10 +350,7 @@ namespace DiyVr.Room
             if (_markers[i] == null)
             {
                 if (!on) return;
-                var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                go.name = "Accuracy marker " + (i + 1);
-                var col = go.GetComponent<Collider>();
-                if (col != null) DestroyObj(col);
+                var go = SimpleMesh.Create(PrimitiveType.Sphere, "Accuracy marker " + (i + 1));
                 go.transform.localScale = Vector3.one * 0.03f;
                 Shader s = Shader.Find("Sprites/Default");
                 var mat = new Material(s != null ? s : Shader.Find("Unlit/Color")) { name = "AccuracyMarker" };

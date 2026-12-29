@@ -129,9 +129,7 @@ namespace DiyVr.PcVr
             _leave = _panel.AddButton("Back to VR Home", null, 2, 0);
             _stay = _panel.AddButton("Keep playing", null, 2, 1);
             _panel.Finish();
-            var bar = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            bar.name = "Dwell bar";
-            Kill(bar.GetComponent<Collider>());
+            var bar = SimpleMesh.Create(PrimitiveType.Quad, "Dwell bar");
             Shader shader = Shader.Find("DiyVr/StereoUnlit");
             _barMaterial = new Material(shader) { color = new Color(0.35f, 0.9f, 1f) };
             bar.GetComponent<MeshRenderer>().sharedMaterial = _barMaterial;

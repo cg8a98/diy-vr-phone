@@ -60,8 +60,9 @@ namespace DiyVr.AppWindows
             Vector3 origin = head != null ? head.position : Vector3.zero;
             transform.SetPositionAndRotation(origin + fwd * WindowSpec.DistanceMetres, Quaternion.LookRotation(fwd, Vector3.up));
 
-            _window = GameObject.CreatePrimitive(PrimitiveType.Quad).transform;
-            _window.name = "Window";
+            gameObject.AddComponent<GazeUi>();
+            _window = SimpleMesh.Create(PrimitiveType.Quad, "Window").transform;
+            AddQuadCollider(_window.gameObject);
             _window.SetParent(transform, false);
             _window.localScale = new Vector3(WindowSpec.PanelWidthMetres, WindowSpec.PanelHeightMetres, 1f);
             // A Unity quad faces -z, and the viewer stands on the -z side of this object, so no turn is needed.
@@ -81,10 +82,15 @@ namespace DiyVr.AppWindows
             _steps = MakeText("Steps", new Vector3(WindowSpec.PanelWidthMetres * 0.5f + PanelGap, WindowSpec.PanelHeightMetres * 0.5f, 0f), 0.012f, TextAnchor.UpperLeft);
         }
 
+        private static void AddQuadCollider(GameObject quad)
+        {
+            quad.AddComponent<MeshCollider>().sharedMesh = quad.GetComponent<MeshFilter>().sharedMesh;
+        }
+
         private Gazeable MakeButton(string label, Vector3 localPos)
         {
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = label;
+            var quad = SimpleMesh.Create(PrimitiveType.Quad, label);
+            AddQuadCollider(quad);
             quad.transform.SetParent(transform, false);
             quad.transform.localPosition = localPos;
             quad.transform.localScale = new Vector3(0.42f, 0.12f, 1f);

@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -99,12 +100,10 @@ namespace DiyVr.Notifications
 
         private static void Quad(Transform parent, string name, Vector3 pos, Vector2 size, Color color, Texture2D tex, List<Material> owned, bool alpha)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            go.name = name;
+            var go = SimpleMesh.Create(PrimitiveType.Quad, name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
-            DestroyNow(go.GetComponent<Collider>());
             var mr = go.GetComponent<MeshRenderer>();
             Shader shader = alpha ? Shader.Find("Sprites/Default") : Shader.Find("DiyVr/StereoUnlit");
             if (shader == null) shader = Shader.Find("Sprites/Default");

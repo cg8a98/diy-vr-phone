@@ -22,18 +22,18 @@ namespace DiyVr.Room
         private ARPlaneManager _planes;
         private readonly Texture2D[] _textures = new Texture2D[RoomMarkers.Count];
         private readonly AddReferenceImageJobState[] _jobs = new AddReferenceImageJobState[RoomMarkers.Count];
-        private readonly bool[] _jobDone = new bool[RoomMarkers.Count];
+        private readonly float[] _jobStarted = new float[RoomMarkers.Count];
+        private readonly MarkerLoad _load = new MarkerLoad(RoomMarkers.Count);
+        private MutableRuntimeReferenceImageLibrary _library;
         private bool _setupDone;
         private bool _failed;
-        private int _added;
         private int _tries;
         private float _nextTry;
-        private float _setupTime;
 
         /// <summary>Short text for the status line while not ready, e.g. "waiting for AR".</summary>
         public string Status { get; private set; } = "waiting for AR";
         /// <summary>True once both marker pictures are in ARCore's library.</summary>
-        public bool Ready { get { return _setupDone && !_failed && _added == RoomMarkers.Count; } }
+        public bool Ready { get { return _setupDone && !_failed && _load.AllAdded; } }
         /// <summary>True if image tracking cannot work in this session; <see cref="Status"/> says why.</summary>
         public bool Failed { get { return _failed; } }
 
@@ -54,12 +54,13 @@ namespace DiyVr.Room
                 }
                 return;
             }
-            if (_added < RoomMarkers.Count) PollJobs(now);
+            if (!_load.AllAdded) LoadMarkers(now);
         }
 
         private void TrySetup(float now)
         {
-            if (ARSession.state < ARSessionState.SessionInitializing) return;
+            // Not before the session is really running: ARCore rejects pictures added earlier (ErrorUnknown).
+            if (ARSession.state != ARSessionState.SessionTracking) return;
             var origin = Object.FindFirstObjectByType<XROrigin>();
             if (origin == null) return;
 
@@ -90,6 +91,7 @@ namespace DiyVr.Room
             _manager.referenceLibrary = library;
             _manager.requestedMaxNumberOfMovingImages = RoomMarkers.Count;
             _manager.enabled = true;
+            _library = library;
 
             for (int i = 0; i < RoomMarkers.Count; i++)
             {
@@ -99,32 +101,51 @@ namespace DiyVr.Room
                     Fail("marker " + RoomMarkers.Letter(i) + " picture is missing from the app");
                     return;
                 }
-                // The texture must stay alive until the job has finished (see PollJobs).
-                _jobs[i] = library.ScheduleAddImageWithValidationJob(_textures[i], RoomMarkers.Name(i), RoomMarkers.WidthMeters);
             }
             _setupDone = true;
-            _setupTime = now;
             Status = "loading markers";
         }
 
-        private void PollJobs(float now)
+        private void LoadMarkers(float now)
         {
-            for (int i = 0; i < RoomMarkers.Count; i++)
+            bool tracking = ARSession.state == ARSessionState.SessionTracking;
+            for (int i = 0; i < RoomMarkers.Count && !_failed; i++)
             {
-                if (_jobDone[i]) continue;
+                if (_load.ShouldStart(i, now, tracking))
+                {
+                    _load.Started(i);
+                    _jobStarted[i] = now;
+                    try
+                    {
+                        // The texture must stay alive until a job has succeeded.
+                        _jobs[i] = _library.ScheduleAddImageWithValidationJob(_textures[i], RoomMarkers.Name(i), RoomMarkers.WidthMeters);
+                    }
+                    catch (System.Exception e)
+                    {
+                        Refused(i, e.GetType().Name, now);
+                    }
+                    continue;
+                }
+                if (!_load.IsPending(i)) continue;
                 AddReferenceImageJobStatus status = _jobs[i].status;
                 if (status == AddReferenceImageJobStatus.Pending || status == AddReferenceImageJobStatus.None)
                 {
-                    if (now - _setupTime > AddTimeoutSeconds) Fail("marker " + RoomMarkers.Letter(i) + " took too long to load");
-                    continue;
+                    if (now - _jobStarted[i] > AddTimeoutSeconds) Fail("marker " + RoomMarkers.Letter(i) + " took too long to load");
                 }
-                _jobDone[i] = true;
-                RoomMarkers.DestroyNow(_textures[i]);
-                _textures[i] = null;
-                if (status == AddReferenceImageJobStatus.Success) _added++;
-                else Fail("ARCore rejected marker " + RoomMarkers.Letter(i) + " (" + status + ")");
+                else if (status == AddReferenceImageJobStatus.Success)
+                {
+                    _load.Succeeded(i);
+                    RoomMarkers.DestroyNow(_textures[i]);
+                    _textures[i] = null;
+                }
+                else Refused(i, status.ToString(), now);
             }
-            if (!_failed && _added == RoomMarkers.Count) Status = "ready";
+            if (!_failed && _load.AllAdded) Status = "ready";
+        }
+
+        private void Refused(int i, string how, float now)
+        {
+            if (_load.Rejected(i, now)) Fail("ARCore rejected marker " + RoomMarkers.Letter(i) + " (" + how + ")");
         }
 
         private void Fail(string why)

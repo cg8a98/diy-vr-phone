@@ -1,3 +1,4 @@
+using DiyVr.Core;
 using DiyVr.Passthrough;
 using DiyVr.Stereo;
 using UnityEngine;
@@ -73,9 +74,7 @@ namespace DiyVr.Hands
 
         private Transform NewJoint(Transform parent, string name, float diameter, int layer)
         {
-            GameObject s = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            s.name = name;
-            Destroy(s.GetComponent<Collider>());
+            GameObject s = SimpleMesh.Create(PrimitiveType.Sphere, name);
             s.layer = layer;
             s.transform.SetParent(parent, false);
             s.transform.localScale = Vector3.one * diameter;

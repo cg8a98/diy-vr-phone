@@ -74,6 +74,19 @@ namespace DiyVr.Tests.Thermal
         }
 
         [Test]
+        public void EveryEyeCameraTarget_HasADepthBuffer()
+        {
+            int targets = 0;
+            foreach (Camera c in _go.GetComponentsInChildren<Camera>(true))
+            {
+                if (c.targetTexture == null) continue;
+                Assert.Greater(c.targetTexture.depth, 0, c.name);
+                targets++;
+            }
+            Assert.GreaterOrEqual(targets, 2);
+        }
+
+        [Test]
         public void Rebuild_KeepsTheScale()
         {
             _rig.ResolutionScale = 0.7f;

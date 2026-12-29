@@ -10,7 +10,7 @@ namespace DiyVr.Interaction
     }
 
     /// <summary>
-    /// Casts a ray along the head's forward direction every frame, tracks the <see cref="Gazeable"/> it hits
+    /// Casts a ray along the head's forward direction every frame, tracks the <see cref="Gazeable"/> it hits (UI first, see <see cref="GazeRay"/>)
     /// and draws a ~1 degree reticle at the hit point (or 2 m ahead when nothing is hit).
     /// Put on the StereoRig object (GazeBootstrap does this). Pinch will "click" <see cref="CurrentTarget"/>.
     /// </summary>
@@ -49,12 +49,16 @@ namespace DiyVr.Interaction
             BuildReticle();
         }
 
-        private void LateUpdate()
+        private void LateUpdate() { Cast(); }
+
+        /// <summary>One frame of pointing (what LateUpdate does). Public so an EditMode test can drive it.</summary>
+        public void Cast()
         {
+            if (_head == null) _head = transform; // EditMode: Awake did not run
             Vector3 origin = _head.position;
             Vector3 dir = DirectionProvider != null ? DirectionProvider.Direction(_head, Time.unscaledDeltaTime) : _head.forward;
             RaycastHit hit;
-            HasHit = Physics.Raycast(origin, dir, out hit, maxDistance, hitMask, QueryTriggerInteraction.Ignore);
+            HasHit = GazeRay.Cast(origin, dir, maxDistance, hitMask, out hit);
 
             Gazeable target = null;
             if (HasHit)
@@ -90,12 +94,9 @@ namespace DiyVr.Interaction
 
         private void BuildReticle()
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            go.name = "GazeReticle";
+            var go = DiyVr.Core.SimpleMesh.Create(PrimitiveType.Quad, "GazeReticle"); // no collider: never hit by its own ray
             // Default layer: the eye cameras only exclude layers 29/30/31, so both eyes draw it.
             go.layer = 0;
-            var col = go.GetComponent<Collider>();
-            if (col != null) Destroy(col); // must never be hit by its own ray
             _reticle = go.transform;
 
             Shader shader = Resources.Load<Shader>("ReticleOverlay");

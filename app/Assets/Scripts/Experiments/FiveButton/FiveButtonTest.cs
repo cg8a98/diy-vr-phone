@@ -109,8 +109,8 @@ namespace DiyVr.Experiments
 
             for (int i = 0; i < FiveButtonLayout.ButtonCount; i++)
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = "Button " + (i + 1);
+                var go = SimpleMesh.Create(PrimitiveType.Cube, "Button " + (i + 1));
+                go.AddComponent<BoxCollider>();
                 go.layer = 0;
                 go.transform.SetParent(_root.transform, false);
                 Vector3 pos = FiveButtonLayout.ButtonPosition(headPos, head.forward, i);
